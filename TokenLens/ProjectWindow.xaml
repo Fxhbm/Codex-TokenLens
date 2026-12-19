@@ -1,0 +1,144 @@
+<Window x:Class="TokenLens.ProjectWindow"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    Title="Codex · 项目用量与预测" Width="912" Height="606" WindowStyle="None"
+    ResizeMode="NoResize" WindowStartupLocation="Manual" ShowInTaskbar="False"
+    Background="Transparent" AllowsTransparency="True" Foreground="#EFF5FC"
+    UseLayoutRounding="True" TextOptions.TextFormattingMode="Display" KeyDown="CloseKey"
+    FontFamily="Segoe UI, Microsoft YaHei UI" FontSize="13">
+    <Window.Resources>
+        <Style x:Key="ProjectToggle" TargetType="Button">
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Height" Value="37"/>
+            <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
+            <Setter Property="Template">
+                <Setter.Value><ControlTemplate TargetType="Button">
+                    <Border x:Name="Row" Background="{TemplateBinding Background}" BorderBrush="#273346" BorderThickness="0,0,0,1">
+                        <ContentPresenter HorizontalAlignment="Stretch" VerticalAlignment="Stretch"/>
+                    </Border>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsMouseOver" Value="True">
+                            <Setter TargetName="Row" Property="Background" Value="#263851"/>
+                        </Trigger>
+                        <Trigger Property="IsPressed" Value="True">
+                            <Setter TargetName="Row" Property="Background" Value="#324965"/>
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate></Setter.Value>
+            </Setter>
+        </Style>
+        <Style TargetType="Button">
+            <Setter Property="Background" Value="#1A2534"/>
+            <Setter Property="Foreground" Value="#AFC0D6"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Height" Value="28"/>
+            <Setter Property="Margin" Value="0,0,3,0"/>
+            <Setter Property="Padding" Value="10,2,10,2"/>
+            <Setter Property="Template">
+                <Setter.Value><ControlTemplate TargetType="Button">
+                    <Border x:Name="Box" Padding="{TemplateBinding Padding}" Background="{TemplateBinding Background}" CornerRadius="6">
+                        <ContentPresenter VerticalAlignment="Center" HorizontalAlignment="Center"/>
+                    </Border>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsMouseOver" Value="True">
+                            <Setter TargetName="Box" Property="Background" Value="#344964"/>
+                            <Setter Property="Foreground" Value="White"/>
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate></Setter.Value>
+            </Setter>
+        </Style>
+        <Style x:Key="Muted" TargetType="TextBlock">
+            <Setter Property="Foreground" Value="#9FACC0"/>
+            <Setter Property="FontSize" Value="12"/>
+            <Setter Property="VerticalAlignment" Value="Center"/>
+        </Style>
+    </Window.Resources>
+    <Border x:Name="PanelBody" Background="#111821" CornerRadius="16" BorderThickness="1" BorderBrush="#3B4A5D">
+        <Grid Margin="18,0,18,0">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="55"/><RowDefinition Height="42"/>
+                <RowDefinition Height="43"/><RowDefinition Height="42"/>
+                <RowDefinition Height="*"/><RowDefinition Height="42"/>
+                <RowDefinition Height="42"/>
+            </Grid.RowDefinitions>
+            <Grid Background="Transparent" MouseLeftButtonDown="DragWindow">
+                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                    <Border Width="4" Background="#55DABA" CornerRadius="2" Margin="0,3,10,2"/>
+                    <TextBlock Text="项目用量" FontWeight="SemiBold" FontSize="19"/>
+                    <TextBlock x:Name="TotalLabel" Text="正在读取" FontSize="13" Margin="16,3,0,0" Foreground="#B9C8DC" VerticalAlignment="Center"/>
+                </StackPanel>
+                <StackPanel HorizontalAlignment="Right" VerticalAlignment="Center" Orientation="Horizontal">
+                    <Ellipse Width="6" Height="6" Fill="#59E0C0" Margin="0,2,6,0"/>
+                    <TextBlock x:Name="Updated" Style="{StaticResource Muted}" Margin="0,0,18,0"/>
+                    <Button x:Name="Dismiss" Click="ClosePanel" Width="28" Padding="0" Background="Transparent" FontSize="18" Content="×" ToolTip="收起项目排行"/>
+                </StackPanel>
+            </Grid>
+            <Grid Grid.Row="1">
+                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                    <TextBlock Style="{StaticResource Muted}" Text="统计范围" Margin="0,0,10,0"/>
+                    <Button x:Name="TodayTab" Content="今天" Tag="0" Click="SelectRange"/>
+                    <Button x:Name="PeriodTab" Content="本周期" Tag="3" Click="SelectRange"/>
+                    <Button x:Name="TenTab" Content="近 10 分钟" Tag="1" Click="SelectRange"/>
+                    <Button x:Name="HourTab" Content="近 1 小时" Tag="2" Click="SelectRange"/>
+                </StackPanel>
+                <TextBlock x:Name="RangeNote" Style="{StaticResource Muted}" HorizontalAlignment="Right" />
+            </Grid>
+            <Grid Grid.Row="2">
+                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                    <TextBlock Style="{StaticResource Muted}" Text="预测依据" Margin="0,0,10,0"/>
+                    <Button x:Name="RateTen" Content="近 10 分钟均速" Tag="10" Click="SelectBasis"/>
+                    <Button x:Name="RateHour" Content="近 1 小时均速" Tag="60" Click="SelectBasis"/>
+                    <TextBlock Style="{StaticResource Muted}" Text="自定义时长" Margin="21,0,9,0"/>
+                    <Border BorderBrush="#465C76" BorderThickness="1" CornerRadius="5" Height="27" Width="58" Background="#0D141D">
+                        <TextBox x:Name="Minutes" MaxLength="4" Text="120" TextChanged="TimeChanged" GotKeyboardFocus="SelectTime" LostKeyboardFocus="RestoreTime" BorderThickness="0" Padding="1" Foreground="#DBE8FF" CaretBrush="White" Background="Transparent" VerticalContentAlignment="Center" TextAlignment="Center" ToolTip="输入 1 到 1440 分钟，最右一列随之更新"/>
+                    </Border>
+                    <TextBlock Style="{StaticResource Muted}" Text="分钟" Margin="7,0,0,0"/>
+                    <TextBlock x:Name="TimeError" Foreground="#FFC185" FontSize="11" Margin="9,0,0,0" VerticalAlignment="Center"/>
+                </StackPanel>
+                <Button x:Name="Sort" Click="SwitchSort" Content="按用量排序 ↓" HorizontalAlignment="Right"/>
+            </Grid>
+            <Border Grid.Row="3" Background="#1B293D" CornerRadius="7" Margin="0,5,0,0">
+                <StackPanel x:Name="Columns" VerticalAlignment="Center" Margin="0,0,16,0"/>
+            </Border>
+            <Grid Grid.Row="4">
+                <ScrollViewer x:Name="ProjectScroll" HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Visible" PanningMode="VerticalOnly" CanContentScroll="False">
+                    <ScrollViewer.Resources>
+                        <Style TargetType="ScrollBar">
+                            <Setter Property="Width" Value="16"/>
+                            <Setter Property="Template">
+                                <Setter.Value><ControlTemplate TargetType="ScrollBar">
+                                    <Grid Background="#111821">
+                                        <Track Name="PART_Track" IsDirectionReversed="True" Orientation="Vertical">
+                                            <Track.DecreaseRepeatButton><RepeatButton Command="ScrollBar.PageUpCommand" Opacity="0"/></Track.DecreaseRepeatButton>
+                                            <Track.Thumb>
+                                                <Thumb MinHeight="22">
+                                                    <Thumb.Template><ControlTemplate TargetType="Thumb">
+                                                        <Border Margin="5,2,3,2" CornerRadius="4" Background="#465972"/>
+                                                    </ControlTemplate></Thumb.Template>
+                                                </Thumb>
+                                            </Track.Thumb>
+                                            <Track.IncreaseRepeatButton><RepeatButton Command="ScrollBar.PageDownCommand" Opacity="0"/></Track.IncreaseRepeatButton>
+                                        </Track>
+                                    </Grid>
+                                    <ControlTemplate.Triggers>
+                                        <Trigger Property="IsEnabled" Value="False"><Setter TargetName="PART_Track" Property="Visibility" Value="Hidden"/></Trigger>
+                                    </ControlTemplate.Triggers>
+                                </ControlTemplate></Setter.Value>
+                            </Setter>
+                        </Style>
+                    </ScrollViewer.Resources>
+                    <StackPanel x:Name="TableRows"/>
+                </ScrollViewer>
+                <TextBlock x:Name="Placeholder" Style="{StaticResource Muted}" Text="这段时间还没有用量记录" HorizontalAlignment="Center" Visibility="Collapsed"/>
+            </Grid>
+            <Border Grid.Row="5" Background="#1B3135" CornerRadius="7">
+                <StackPanel x:Name="TotalsRow" VerticalAlignment="Center" Margin="0,0,16,0"/>
+            </Border>
+            <Grid Grid.Row="6">
+                <TextBlock Style="{StaticResource Muted}" x:Name="Footnote" Text="项目占本机总量，对话占所属项目用量。已合并子代理，含缓存。预测按所选均速计算新增量。"/>
+                <TextBlock Style="{StaticResource Muted}" Text="悬停查看精确数值" HorizontalAlignment="Right"/>
+            </Grid>
+        </Grid>
+    </Border>
+</Window>

@@ -1,0 +1,19 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net8.0</TargetFramework>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <UseSharedCompilation>false</UseSharedCompilation>
+    <NuGetAudit>false</NuGetAudit>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="../TokenLens/Meter.cs" Link="Meter.cs"/>
+    <Compile Include="../TokenLens/Report.cs" Link="Report.cs"/>
+    <Compile Include="../TokenLens/Zstd.cs" Link="Zstd.cs"/>
+    <Compile Include="../TokenLens/Watch.cs" Link="Watch.cs"/>
+    <Compile Include="../TokenLens/Projects.cs" Link="Projects.cs"/>
+    <Compile Include="../TokenLens/ResetMath.cs" Link="ResetMath.cs"/>
+  </ItemGroup>
+</Project>
