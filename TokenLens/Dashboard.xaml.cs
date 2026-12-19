@@ -12,7 +12,7 @@ public partial class Dashboard : Window
 {
     static readonly Brush Amber=new SolidColorBrush(Color.FromRgb(255,194,116));
     static readonly Brush Coral=new SolidColorBrush(Color.FromRgb(255,130,126));
-    readonly Border[] bars=new Border[30];
+
     readonly DispatcherTimer timer=new(){Interval=TimeSpan.FromSeconds(3)};
     readonly DispatcherTimer clock=new(){Interval=TimeSpan.FromMilliseconds(500)};
     readonly QuotaReader reader=new();
@@ -31,13 +31,15 @@ public partial class Dashboard : Window
         running=run;
         watch=Watch.Load(Program.Folder);
         ClockTick();
-        for(int i=0;i<30;i++)
+        Graph.Inspection+=label=>
         {
-            bars[i]=new Border { Margin=new Thickness(1.25,0,1.25,0),CornerRadius=new CornerRadius(1.8),
-                Height=2,VerticalAlignment=VerticalAlignment.Bottom,Background=(Brush)Resources[i>=25?"Mint":"Blue"],Opacity=.22 };
-            Graph.Children.Add(bars[i]);
-        }
+            Axis.Visibility=label==null?Visibility.Visible:Visibility.Hidden;
+            Reading.Text=label??"";
+        };
+        ConfigureLink(OpenQuota,QuotaChevron);
+        ConfigureLink(OpenProjects,ProjectChevron);
         var area=SystemParameters.WorkArea;
+        MaxHeight=Math.Max(200,area.Height-16);
         Left=area.Right-Width-20;
         Top=area.Top+50;
         if(!run)return;
@@ -55,11 +57,12 @@ public partial class Dashboard : Window
             watch.LastServer>0?$"账号核对  {Local(watch.LastServer):HH:mm:ss}":"正在核对额度";
         ServerStatus.Foreground=failures>0?Amber:(Brush)Resources["Quiet"];
         ServerStatus.ToolTip="本机每 3 秒扫描，空闲时也会向官方客户端只读查询账号周额度。";
-        Coupon.Text=watch.Count==0?"无可用重置券":
-            watch.Count>0 && watch.Expires>now?$"重置券 × {watch.Count}   {Local(watch.Expires.Value):MM/dd HH:mm} 到期":
-            watch.Count>0 && watch.Expires==null?$"重置券 × {watch.Count}":"重置券 · 待核对";
-        Coupon.ToolTip=watch.Expires>now?$"本机时间 {Local(watch.Expires.Value):yyyy/MM/dd HH:mm:ss} 截止兑换。点击试算收益。":"仅查阅，不自动使用。";
+        Coupon.Text=watch.Count==0?"无可用重置券":watch.Count>0?$"重置券   {watch.Count} 张":"重置券 · 待核对";
+        CouponExpiry.Text=watch.Count>0 && watch.Expires>now?$"{Local(watch.Expires.Value):MM/dd  HH:mm} 到期":"";
+        Coupon.ToolTip=CouponExpiry.ToolTip=watch.Expires>now?$"本机时间 {Local(watch.Expires.Value):yyyy/MM/dd HH:mm:ss} 截止兑换。点击试算收益。":"仅查阅，不自动使用。";
+        bool wasCounting=CountdownBand.Visibility==Visibility.Visible;
         CountdownBand.Visibility=watch.IsScheduled()?Visibility.Visible:Visibility.Collapsed;
+        if(wasCounting!=watch.IsScheduled() && IsLoaded)ClampVertical();
         if(watch.IsScheduled())
         {
             CountdownLabel.Text=now<watch.Target?$"Tibo 预计  {Local(watch.Target):MM/dd HH:mm}":"等待实际重置 · 已过";
@@ -127,6 +130,34 @@ public partial class Dashboard : Window
     }
     internal static string N(long n)=>n.ToString("N0",CultureInfo.InvariantCulture);
     internal static string Short(long n)=> n>=100000000 ? $"{n/1e8:0.##} 亿" : n>=10000 ? $"{n/1e4:0.#} 万" : N(n);
+    static void ConfigureLink(Button button, FrameworkElement arrow)
+    {
+        var shift=new TranslateTransform();
+        arrow.RenderTransform=shift;
+        button.MouseEnter+=(_,_)=>Motion.To(shift,TranslateTransform.XProperty,shift.X,3,135);
+        button.MouseLeave+=(_,_)=>Motion.To(shift,TranslateTransform.XProperty,shift.X,0,135);
+    }
+
+    void ShowPanel(Window panel)
+    {
+        panel.Show();
+        if(panel.Content is FrameworkElement body)
+            Motion.Reveal(body,panel.Left<Left?10:-10,0);
+    }
+
+    void ShowLinks()
+    {
+        bool quota=quotaWindow!=null;
+        bool projects=projectWindow!=null;
+        QuotaLink.Text=quota?"收起试算":"用券试算";
+        QuotaLink.Foreground=(Brush)Resources[quota?"Mint":"Quiet"];
+        ShowAll.Foreground=(Brush)Resources[projects?"Mint":"Quiet"];
+        OpenQuota.Background=quota?Highlight:Surface;
+        OpenProjects.Background=projects?Highlight:Brushes.Transparent;
+    }
+    static readonly Brush Surface=new SolidColorBrush(Color.FromRgb(32,32,35));
+    static readonly Brush Highlight=new SolidColorBrush(Color.FromRgb(28,51,48));
+
     ProjectWindow? projectWindow;
     ResetWindow? quotaWindow;
     internal void ToggleQuota(object sender,RoutedEventArgs e)
@@ -134,20 +165,22 @@ public partial class Dashboard : Window
         if(quotaWindow!=null){quotaWindow.Close();return;}
         projectWindow?.Close();
         quotaWindow=new ResetWindow(watch,()=>{lastTick=-1;ClockTick();ClampVertical();}){Owner=this,Topmost=Topmost};
-        quotaWindow.Closed+=(_,_)=>quotaWindow=null;
+        quotaWindow.Closed+=(_,_)=>{quotaWindow=null;ShowLinks();};
         quotaWindow.Update(previous,DateTimeOffset.UtcNow.ToUnixTimeMilliseconds());
         quotaWindow.Locate(this);
-        quotaWindow.Show();
+        ShowPanel(quotaWindow);
+        ShowLinks();
     }
     internal void ToggleProjects(object sender,RoutedEventArgs e)
     {
         if(projectWindow!=null){ projectWindow.Close();return; }
         quotaWindow?.Close();
         projectWindow=new ProjectWindow{Owner=this,Topmost=Topmost};
-        projectWindow.Closed+=(_,_)=>{projectWindow=null;UpdateLeader(previous);};
+        projectWindow.Closed+=(_,_)=>{projectWindow=null;ShowLinks();UpdateLeader(previous);};
         if(previous!=null)projectWindow.Display(previous);
         projectWindow.Locate(this);
-        projectWindow.Show();
+        ShowPanel(projectWindow);
+        ShowLinks();
         UpdateLeader(previous);
     }
     void UpdateLeader(Report? r)
@@ -155,7 +188,7 @@ public partial class Dashboard : Window
         if(r==null)return;
         int count=r.Projects.Count(p=>p.Today>0);
         var first=r.Projects.FirstOrDefault(p=>p.Today>0);
-        ShowAll.Text=projectWindow==null?$"全部项目  {count}  ›":"收起排行  ‹";
+        ShowAll.Text=projectWindow==null?$"全部项目  {count}":"收起排行";
         Leader.Text=first?.Name??"今天暂无消耗";
         LeaderUsage.Text=first==null?"":Short(first.Today);
         LeaderShare.Text=first==null||r.Today==0?"":$"{100d*first.Today/r.Today:0.#}%";
@@ -210,38 +243,29 @@ public partial class Dashboard : Window
         Brush main=r.Left is <=10 ? Coral:r.Left is <=25 ? Amber:mint;
         bool stale=now-r.LastQuota>=600000;
         Stamp.Text=r.Now.ToString("HH:mm:ss");
-        Indicator.Fill=stale||r.Errors>0?Amber:mint;
+        Indicator.Fill=stale||failures>0||r.Errors>0?Amber:mint;
         string notice=r.Errors>0 && !Zstd.Available?$"{r.Errors} 份日志未读。压缩历史需要默认路径的 Git for Windows。":
             r.Errors>0?$"{r.Errors} 份日志未完整读取，统计可能偏低":
             r.Used==null?"尚无有效周额度，等待 Codex 更新":
             stale?$"上次额度快照  {Local(r.LastQuota):MM/dd HH:mm}  ·  等待更新":"";
         Warning.Text=notice;Warning.Visibility=notice.Length==0?Visibility.Collapsed:Visibility.Visible;
-        Stamp.ToolTip=r.LastQuota==0 ? "本地扫描时间" : $"上次额度快照  {Local(r.LastQuota):MM/dd HH:mm:ss}";
+        Stamp.ToolTip=failures>0?ServerStatus.Text:r.LastQuota==0 ? "本地扫描时间" : $"上次额度快照  {Local(r.LastQuota):MM/dd HH:mm:ss}";
         ResetLabel.Text=r.Used!=null && r.Reset>0 ? $"周重置  {Local(r.Reset):MM/dd  HH:mm}":"等待新周期时间";
         Percent.Text=r.Left.HasValue?$"{r.Left:0.#}%":"—";
-        Percent.Foreground=FillBar.Background=main;
+        Percent.Foreground=r.Left<=25?main:(Brush)Resources["Paper"];
         Percent.ToolTip=r.Used.HasValue?$"账号周额度已用 {r.Used:0.#}%  ·  {ResetLabel.Text}":"无有效快照";
-        Track.UpdateLayout();
-        FillBar.Width=Math.Max(0,(Track.ActualWidth>0?Track.ActualWidth:310)*(r.Left??0)/100);
-        Estimated.Text=r.Remaining.HasValue?$"≈ {Short(r.Remaining.Value)} Token":"—";
-        EstLabel.Text=r.Remaining.HasValue?"预计剩余量":"等待额度变化";
+        Dial.ShowLevel(r.Left??0,main);
+        Estimated.Text=r.Remaining.HasValue?$"≈ {Short(r.Remaining.Value)} Token":"等待用量样本";
+        Estimated.FontSize=r.Remaining.HasValue?20:15;
         Hero.ToolTip=r.Remaining.HasValue?$"预计剩余 {N(r.Remaining.Value)} Token，按{r.Basis}的用量与额度变化估算。":"积累足够额度变化后估算 Token 余额";
         WeekLabel.Text=r.Used.HasValue?$"本周期已用  ·  {r.Used:0.#}%":"本周期已用";
         Week.Text=r.Used!=null?N(r.Week):"—";
         Lifetime.Text=r.Pending>0?$"汇总中 · 还剩 {r.Pending} 份":N(r.Lifetime);
         Today.Text=N(r.Today);Hour.Text=N(r.Hour);Ten.Text=N(r.Ten);
-        Active.Text="每柱 2 分钟";
+
         Scope.Text=$"本机全部会话  ·  含缓存  ·  {r.Active} 路活跃";
         Scope.ToolTip="活跃数为近 10 分钟有新增用量的会话数，包含子代理";
-        long max=Math.Max(1,r.Bars.Max());
-        for(int i=0;i<30;i++)
-        {
-            var bar=bars[i];long n=r.Bars[i];
-            bar.Height=n==0?2:Math.Max(3,Math.Round((double)n/max*43));
-            bar.Opacity=n==0?.20:i>=25?1:.77;
-            var t=r.Now.AddMinutes(-60+i*2);
-            bar.ToolTip=$"{t:HH:mm} – {t.AddMinutes(2):HH:mm}    {N(n)} Token";
-        }
+        Graph.Display(r.Bars,r.Now);
         Prediction(r,r.Minutes10,TimeTen,EndTen);Prediction(r,r.Minutes60,TimeHour,EndHour);
         Source.Text=$"本机 {N(r.Files)} 份会话日志，按新增 Token 汇总。近 10 分钟包含在近 1 小时内。";
         Breakdown.Text=r.Used.HasValue&&r.Reset>0?$"本周期从 {Local(r.Reset).AddDays(-7):MM/dd HH:mm} 起，含缓存 {N(r.Cached)}，扣除缓存后 {N(r.Week-r.Cached)}。":"等待下一次账号额度快照。";
@@ -267,6 +291,7 @@ public partial class Dashboard : Window
         Topmost=!Topmost;
         if(projectWindow!=null)projectWindow.Topmost=Topmost;
         if(quotaWindow!=null)quotaWindow.Topmost=Topmost;
+        Motion.To(PinAngle,RotateTransform.AngleProperty,PinAngle.Angle,Topmost?0:-45,180);
         Pin.Foreground=(Brush)Resources[Topmost?"Mint":"Quiet"];
         Pin.ToolTip=Topmost?"取消置顶":"保持置顶";
     }
@@ -276,19 +301,24 @@ public partial class Dashboard : Window
         compact=!compact;
         Shrink.ToolTip=compact?"展开全部数据":"切换精简模式";
         CompactIcon.Data=Geometry.Parse(compact?"M 2,6 L 2,2 L 6,2 M 10,14 L 14,14 L 14,10 M 2,2 L 6,6 M 10,10 L 14,14":"M 2,6 L 6,6 L 6,2 M 10,14 L 10,10 L 14,10 M 6,6 L 1.5,1.5 M 10,10 L 14.5,14.5");
-        Activity.Visibility=Totals.Visibility=TopLabels.Visibility=compact?Visibility.Collapsed:Visibility.Visible;
-        PaddingBottom.Visibility=compact?Visibility.Visible:Visibility.Collapsed;
-        Percent.FontSize=compact?29:36;
-        Hero.Height=compact?46:54;
+        ExpandedBody.Visibility=compact?Visibility.Collapsed:Visibility.Visible;
+        CompactUsage.Visibility=PaddingBottom.Visibility=compact?Visibility.Visible:Visibility.Collapsed;
+        Viewport.ScrollToTop();
+        if(!compact && IsVisible)Motion.Reveal(ExpandedBody);
         ClampVertical();
     }
     internal void ToggleMore(object sender,RoutedEventArgs e)
     {
         bool show=Details.Visibility!=Visibility.Visible;
         Details.Visibility=show?Visibility.Visible:Visibility.Collapsed;
-        if(show)Details.MaxHeight=Math.Max(65,SystemParameters.WorkArea.Height-ActualHeight-28);
-        More.Content=show?"收起说明  ∧":"统计说明  ∨";
+        MoreLabel.Text=show?"收起说明":"统计说明";
+        Motion.To(MoreAngle,RotateTransform.AngleProperty,MoreAngle.Angle,show?180:0,175);
         ClampVertical();
+        if(show)
+        {
+            if(IsVisible)Motion.Reveal(Details);
+            Viewport.ScrollToEnd();
+        }
     }
     void Minimize(object sender,RoutedEventArgs e)=>WindowState=WindowState.Minimized;
     void Exit(object sender,RoutedEventArgs e)=>Close();

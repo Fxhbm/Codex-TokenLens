@@ -1,11 +1,11 @@
-using System.Globalization;
 using System.IO;
 using System.Windows;
+using System.Windows.Automation;
 using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Media;
+using System.Windows.Media.Animation;
 using System.Windows.Media.Imaging;
-using System.Windows.Automation;
 using static TokenLens.Dashboard;
 
 namespace TokenLens;
@@ -14,49 +14,105 @@ public partial class ProjectWindow : Window
 {
     static SolidColorBrush BrushOf(string hex)
     {
-        var x=(SolidColorBrush)new BrushConverter().ConvertFromString(hex)!;
-        x.Freeze();return x;
+        var brush=(SolidColorBrush)new BrushConverter().ConvertFromString(hex)!;
+        brush.Freeze();
+        return brush;
     }
-    static readonly Brush green=BrushOf("#60E2BF"),blue=BrushOf("#AFCCFF"),white=BrushOf("#E6EDF8"),
-        muted=BrushOf("#A6B7CE"),normal=BrushOf("#1A2534"),active=BrushOf("#235048"),line=BrushOf("#222E3D"),
-        stripe=BrushOf("#141F2B"),dim=BrushOf("#73869F");
-    int range=0, basis=10, custom=120;
-    bool speedOrder;
+    static readonly Brush mint=BrushOf("#62E3BD"), white=BrushOf("#F4F4F5"), secondary=BrushOf("#C5C5CC"),
+        muted=BrushOf("#A3A3AB"), dim=BrushOf("#82828B"), active=BrushOf("#1C3330"),
+        inset=BrushOf("#1C1C1F"), track=BrushOf("#37373D");
+    static readonly double[] ratios=[228,114,72,88,88,88,88,94];
+    int range, basis=10, custom=120;
+    bool speedOrder, narrow;
     Report? current;
     readonly HashSet<string> expanded=new(StringComparer.OrdinalIgnoreCase);
-    static readonly Brush subrow=BrushOf("#142332"),subalt=BrushOf("#172938"),subline=BrushOf("#355873");
-    static readonly double[] ratios={220,111,66,92,91,91,91,95};
+    readonly Dictionary<string,ProjectRow> rows=new(StringComparer.OrdinalIgnoreCase);
+    readonly Line headers=new(), totals=new();
+    bool Animate=>IsVisible && SystemParameters.ClientAreaAnimation;
+
     internal ProjectWindow()
     {
         InitializeComponent();
+        Columns.Children.Add(headers.Grid);
+        TotalsRow.Children.Add(totals.Grid);
+        PanelBody.SizeChanged+=(_,_)=>{
+            if(narrow==(PanelBody.ActualWidth<700))return;
+            narrow=!narrow;
+            CustomLabel.Text=narrow?"预测":"自定义时长";
+            CustomLabel.Margin=new Thickness(narrow?12:20,0,0,0);
+            RenderRows();
+        };
         Mark();
     }
     internal void Locate(Window owner)
     {
         var area=SystemParameters.WorkArea;
-        double x=owner.Left-Width-10;
-        if(x<area.Left && owner.Left+owner.ActualWidth+Width+10<area.Right)x=owner.Left+owner.ActualWidth+10;
         Height=Math.Min(Height,Math.Max(380,area.Height-14));
         Width=Math.Min(Width,Math.Max(640,area.Width-12));
+        double x=owner.Left-Width-10;
+        if(x<area.Left && owner.Left+owner.ActualWidth+Width+10<area.Right)x=owner.Left+owner.ActualWidth+10;
         Left=Math.Max(area.Left+4,Math.Min(area.Right-Width-4,x));
         Top=Math.Max(area.Top+4,Math.Min(area.Bottom-Height-4,owner.Top));
     }
-    static void Paint(Button b,bool chosen)
+
+    // Commit the destination first. An interrupted transition continues from its displayed value.
+    static void Move(Animatable target,DependencyProperty property,double to,int ms)
     {
-        b.Foreground=chosen?green:muted;
-        b.Background=chosen?active:normal;
-        b.FontWeight=chosen?FontWeights.SemiBold:FontWeights.Normal;
+        if((double)target.GetAnimationBaseValue(property)==to)return;
+        double from=(double)target.GetValue(property);
+        target.SetValue(property,to);
+        target.BeginAnimation(property,ms==0||from==to?null:Transition(from,to,ms));
+    }
+    static DoubleAnimation Transition(double from,double to,int ms)=>new(from,to,TimeSpan.FromMilliseconds(ms)){
+        EasingFunction=new CubicEase{EasingMode=EasingMode.EaseOut},FillBehavior=FillBehavior.Stop
+    };
+    void SelectSegment(TranslateTransform highlight,int selected,params Button[] buttons)
+    {
+        for(int i=0;i<buttons.Length;i++)
+        {
+            var b=buttons[i];
+            bool chosen=int.Parse((string)b.Tag)==selected;
+            b.Foreground=chosen?mint:secondary;
+            b.FontWeight=chosen?FontWeights.SemiBold:FontWeights.Normal;
+            b.IsTabStop=chosen;
+            AutomationProperties.SetItemStatus(b,chosen?"已选中":"");
+            if(chosen)Move(highlight,TranslateTransform.XProperty,i*((FrameworkElement)b.Parent).Width/buttons.Length,Animate?190:0);
+        }
+    }
+    void MoveSegment(object sender,KeyEventArgs e)
+    {
+        if(e.Key!=Key.Left && e.Key!=Key.Right)return;
+        var tabs=((Panel)sender).Children.OfType<Button>().ToArray();
+        int i=Array.FindIndex(tabs,b=>b.IsKeyboardFocusWithin);
+        if(i<0)return;
+        var next=tabs[(i+tabs.Length+(e.Key==Key.Left?-1:1))%tabs.Length];
+        next.Focus();
+        next.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+        e.Handled=true;
     }
     void Mark()
     {
-        foreach(var b in new[]{TodayTab,PeriodTab,TenTab,HourTab})Paint(b,int.Parse((string)b.Tag)==range);
-        foreach(var b in new[]{RateTen,RateHour})Paint(b,int.Parse((string)b.Tag)==basis);
-        Sort.Content=speedOrder?"按预计增量 ↓":"按实际用量 ↓";
+        SelectSegment(RangeHighlight,range,TodayTab,PeriodTab,TenTab,HourTab);
+        SelectSegment(BasisHighlight,basis,RateTen,RateHour);
+        SortLabel.Text=speedOrder?"按预计增量":"按实际用量";
         Sort.ToolTip=speedOrder?"点击改为按所选时段实际用量排序":"点击按未来消耗量从高到低排列";
+        AutomationProperties.SetName(Sort,SortLabel.Text+"降序排列");
     }
-    void SelectRange(object sender,RoutedEventArgs e){range=int.Parse((string)((Button)sender).Tag);ProjectScroll.ScrollToTop();Mark();RenderRows();}
-    void SelectBasis(object sender,RoutedEventArgs e){basis=int.Parse((string)((Button)sender).Tag);Mark();RenderRows();}
-    void SwitchSort(object sender,RoutedEventArgs e){speedOrder=!speedOrder;ProjectScroll.ScrollToTop();Mark();RenderRows();}
+    void SelectRange(object sender,RoutedEventArgs e)
+    {
+        range=int.Parse((string)((Button)sender).Tag);
+        Mark(); RenderRows(); ProjectScroll.ScrollToTop();
+    }
+    void SelectBasis(object sender,RoutedEventArgs e)
+    {
+        basis=int.Parse((string)((Button)sender).Tag);
+        Mark(); RenderRows();
+    }
+    void SwitchSort(object sender,RoutedEventArgs e)
+    {
+        speedOrder=!speedOrder;
+        Mark(); RenderRows(); ProjectScroll.ScrollToTop();
+    }
     void TimeChanged(object sender,TextChangedEventArgs e)
     {
         if(!IsInitialized||TimeError==null)return;
@@ -87,76 +143,211 @@ public partial class ProjectWindow : Window
     }
     void ToggleProject(string key)
     {
-        if(expanded.Remove(key))RenderRows();
-        else { expanded.Add(key); RenderRows(key); }
+        if(!expanded.Remove(key))expanded.Add(key);
+        RenderRows(key);
     }
     static string Share(double n)=>n==0?"0%":n<.1?"<0.1%":$"{n:0.0}%";
     static string Qty(long n)=>n==0?"0":Short(n);
 
-    static Grid MakeGrid()
+    // Each grid owns its text and share bar for the lifetime of the row.
+    sealed class Line
     {
-        var grid=new Grid();
-        foreach(double w in ratios) grid.ColumnDefinitions.Add(new(){Width=new GridLength(w,GridUnitType.Star)});
-        return grid;
-    }
-    static TextBlock Cell(Grid grid,int column,string value,Brush ink,string tooltip,bool bold=false,bool title=false,string? key=null)
-    {
-        var item=new TextBlock {Text=value,Foreground=ink,VerticalAlignment=VerticalAlignment.Center,
-            TextAlignment=column==0?TextAlignment.Left:TextAlignment.Right,
-            FontFamily=new FontFamily("Segoe UI, Microsoft YaHei UI"),
-            FontWeight=bold?FontWeights.SemiBold:FontWeights.Normal,
-            Margin=new Thickness(column==0?10:1,0,7,0),FontSize=title?12:13,
-            TextTrimming=TextTrimming.CharacterEllipsis,ToolTip=tooltip};
-        if(key!=null)AutomationProperties.SetAutomationId(item,key);
-        Grid.SetColumn(item,column);grid.Children.Add(item);
-        return item;
-    }
-    void ConversationRows(ProjectUsage project,ProjectUsage[] chats,int rank,int[] durations,long total)
-    {
-        long projectCount=project.Amount(range);
-        var heading=MakeGrid();
-        var label=Cell(heading,0,$"对话明细  ·  {chats.Length} 个",blue,"含该对话发起的子代理及后台任务",true,true,$"ChatHeader{rank}");
-        label.Margin=new Thickness(29,0,0,0);
-        Cell(heading,1,"实际 Token",muted,project.Name,title:true);
-        Cell(heading,2,"项目内",blue,$"该对话用量 ÷ {project.Name} 的同期用量",true,true);
-        var info=Cell(heading,3,$"按近 {basis} 分钟均速预测新增 Token",muted,"对话行已计入项目，不重复计入合计",title:true);
-        Grid.SetColumnSpan(info,5);
-        TableRows.Children.Add(new Border{Child=heading,Height=29,Background=subrow,BorderBrush=subline,BorderThickness=new Thickness(3,0,0,0)});
-        for(int k=0;k<chats.Length;k++)
+        // Reserve room for full values and the four-digit custom duration on narrow displays.
+        static readonly double[] minimum=[96,90,56,58,64,64,64,78];
+        public readonly Grid Grid=new();
+        readonly TextBlock[] cells=new TextBlock[ratios.Length];
+        readonly ScaleTransform fill=new(0,1);
+        public Line(bool withShare=false)
         {
-            var chat=chats[k];
-            var row=MakeGrid();
-            long used=chat.Amount(range), activity=chat.Amount(basis==10?1:2);
-            double pct=100d*used/projectCount;
-            string tag=$"{rank}_{k}";
-            string hint=$"{chat.Name}\n{N(used)} Token · 占项目 {pct:0.00}% · 占本机 {100d*used/total:0.00}%\n今天 {N(chat.Today)}  ·  本周期 {N(chat.Period)}\n近 10 分钟 {N(chat.Ten)}  ·  近 1 小时 {N(chat.Hour)}";
-            var title=Cell(row,0,chat.Name,white,hint,key:"ChatName"+tag);
-            title.Margin=new Thickness(30,0,4,4);
-            title.FontSize=12;
-            title.TextWrapping=TextWrapping.Wrap;title.MaxHeight=36;
-            var bar=new Border {Height=2,CornerRadius=new CornerRadius(1),Background=blue,Opacity=.75,
-                Width=Math.Max(1,175*pct/100),HorizontalAlignment=HorizontalAlignment.Left,VerticalAlignment=VerticalAlignment.Bottom,Margin=new Thickness(30,0,0,3)};
-            row.Children.Add(bar);
-            Cell(row,1,N(used),white,hint,key:"ChatUsage"+tag);
-            Cell(row,2,Share(pct),blue,$"{N(used)} ÷ {N(projectCount)} = {pct:0.0000}%\n按所属项目的同期用量计算",true,key:"ChatShare"+tag);
-            Cell(row,3,Qty((long)Math.Round(activity/(double)basis)),activity==0?dim:muted,hint,key:"ChatRate"+tag);
-            for(int j=0;j<4;j++)
+            for(int i=0;i<ratios.Length;i++)
             {
-                long value=chat.Forecast(durations[j],basis);
-                Cell(row,4+j,Qty(value),value==0?dim:j==3?green:blue,$"{chat.Name}\n再跑 {durations[j]} 分钟预计新增 {N(value)} Token",key:$"ChatForecast{tag}_{j}");
+                Grid.ColumnDefinitions.Add(new(){Width=new GridLength(ratios[i],GridUnitType.Star),MinWidth=minimum[i]});
+                var cell=cells[i]=new TextBlock {
+                    VerticalAlignment=VerticalAlignment.Center,
+                    TextAlignment=i==0?TextAlignment.Left:TextAlignment.Right,
+                    Margin=new Thickness(i==0?12:0,0,8,0),
+                    TextTrimming=TextTrimming.CharacterEllipsis
+                };
+                Grid.SetColumn(cell,i);
+                Grid.Children.Add(cell);
             }
-            TableRows.Children.Add(new Border{Height=44,Background=k%2==0?subalt:subrow,Child=row,
-                BorderBrush=subline,BorderThickness=new Thickness(3,0,0,k+1==chats.Length?1:0)});
+            if(!withShare)return;
+            cells[2].Margin=new Thickness(0,0,8,4);
+            var rail=new Border{Background=track,Height=2,CornerRadius=new CornerRadius(1),
+                VerticalAlignment=VerticalAlignment.Bottom,Margin=new Thickness(12,0,8,6),
+                Child=new Border{Background=mint,CornerRadius=new CornerRadius(1),RenderTransform=fill}};
+            Grid.SetColumn(rail,2);
+            Grid.Children.Add(rail);
+        }
+        public void ShareBar(double percent)=>fill.ScaleX=Math.Clamp(percent/100,0,1);
+        public TextBlock Set(int col,string value,Brush ink,string tip,bool bold=false,bool small=false,string? id=null)
+        {
+            var t=cells[col];
+            t.Text=value;t.Foreground=ink;t.ToolTip=tip;
+            t.FontSize=small?12:13;
+            t.FontWeight=bold?FontWeights.SemiBold:FontWeights.Normal;
+            if(id!=null)AutomationProperties.SetAutomationId(t,id);
+            return t;
         }
     }
-    void RenderRows(string? reveal=null)
+
+    sealed class ProjectRow
+    {
+        public readonly Button Toggle;
+        public readonly Line Main=new(true), Heading=new();
+        public readonly RotateTransform Turn=new(0,8,8);
+        public readonly System.Windows.Shapes.Path Chevron;
+        public readonly Border DetailLabel,Details;
+        public readonly StackPanel Content=new();
+        public readonly List<Line> Chats=new();
+        public bool Closing;
+        public ProjectRow(Style style)
+        {
+            Chevron=new System.Windows.Shapes.Path
+            {
+                StrokeThickness=1.5,StrokeLineJoin=PenLineJoin.Round,StrokeStartLineCap=PenLineCap.Round,StrokeEndLineCap=PenLineCap.Round,
+                Width=16,Height=16,Data=Geometry.Parse("M6,4 L10,8 L6,12"),RenderTransform=Turn,
+                Margin=new Thickness(8,0,0,0),VerticalAlignment=VerticalAlignment.Center,HorizontalAlignment=HorizontalAlignment.Left
+            };
+            Main.Grid.Children.Add(Chevron);
+            Toggle=new Button{Style=style,Content=Main.Grid};
+            Heading.Grid.Height=32;
+            DetailLabel=new Border{Background=inset,ClipToBounds=true,Child=Heading.Grid};
+            Details=new Border{Background=inset,ClipToBounds=true,Child=Content,CornerRadius=new CornerRadius(0,0,6,6)};
+        }
+        public void ResizeChats(int count)
+        {
+            while(Chats.Count>count)
+            {
+                Chats.RemoveAt(Chats.Count-1);
+                Content.Children.RemoveAt(Chats.Count);
+            }
+            while(Chats.Count<count)
+            {
+                var chat=new Line(true);
+                chat.Grid.Height=44;
+                Chats.Add(chat);Content.Children.Add(chat.Grid);
+            }
+        }
+    }
+
+    void Reveal(ProjectRow row)
+    {
+        if(row.Toggle.Parent!=TableRows||ProjectScroll.ViewportHeight<=0)return;
+        TableRows.UpdateLayout();
+        double y=row.Toggle.TranslatePoint(new Point(),TableRows).Y;
+        double height=row.Toggle.ActualHeight+row.DetailLabel.ActualHeight+row.Details.ActualHeight;
+        double scroll=ProjectScroll.VerticalOffset;
+        if(y<scroll)ProjectScroll.ScrollToVerticalOffset(y);
+        else if(y+height>scroll+ProjectScroll.ViewportHeight)
+            ProjectScroll.ScrollToVerticalOffset(Math.Min(y,y+height-ProjectScroll.ViewportHeight));
+    }
+    void UpdateExpansion(ProjectRow row,bool open,bool changed)
+    {
+        row.Toggle.Background=open?active:Brushes.Transparent;
+        row.Chevron.Stroke=open?mint:muted;
+        if(!changed && row.Closing)return;
+        var ms=changed&&Animate?(open?200:160):0;
+        Move(row.Turn,RotateTransform.AngleProperty,open?90:0,ms);
+        if(ms==0)
+        {
+            if(changed)
+            {
+                row.Closing=false;
+                row.DetailLabel.BeginAnimation(MaxHeightProperty,null);
+                row.Details.BeginAnimation(MaxHeightProperty,null);
+            }
+            return;
+        }
+        bool fresh=open&&!row.Closing;
+        row.Closing=!open;
+        var first=row.DetailLabel;
+        var body=row.Details;
+        double h=row.Chats.Count*44;
+        var headMotion=Transition(fresh?0:first.ActualHeight,open?32:0,ms);
+        var bodyMotion=Transition(fresh?0:body.ActualHeight,open?h:0,ms);
+        bodyMotion.Completed+=(_,_)=>{
+            if(row.Closing==open)return;
+            row.Closing=false;
+            if(!open)
+            {
+                TableRows.Children.Remove(first);
+                TableRows.Children.Remove(body);
+            }
+            else Reveal(row);
+        };
+        first.BeginAnimation(MaxHeightProperty,headMotion);
+        body.BeginAnimation(MaxHeightProperty,bodyMotion);
+    }
+    void WriteNumbers(Line line,ProjectUsage item,int[] durations,long denominator,string hint,int rank,int conversation=-1)
+    {
+        bool chat=conversation>=0;
+        string key=chat?$"{rank}_{conversation}":rank.ToString();
+        long count=item.Amount(range), activity=item.Amount(basis==10?1:2);
+        double pct=100d*count/denominator;
+        line.Set(1,N(count),chat?secondary:white,hint,!chat,id:(chat?"ChatUsage":"Usage")+key);
+        line.Set(2,Share(pct),white,$"{N(count)} ÷ {N(denominator)} = {pct:0.0000}%\n按{(chat?"所属项目":"本机")}的同期用量计算",id:(chat?"ChatShare":"Share")+key);
+        line.ShareBar(pct);
+        line.Set(3,Qty((long)Math.Round(activity/(double)basis)),activity>0?secondary:dim,$"近 {basis} 分钟平均每分钟 {activity/(double)basis:N1} Token",id:(chat?"ChatRate":"PerMin")+key);
+        for(int j=0;j<durations.Length;j++)
+        {
+            long n=item.Forecast(durations[j],basis);
+            line.Set(4+j,Qty(n),n==0?dim:j==3?mint:secondary,$"{item.Name}\n再运行 {durations[j]} 分钟预计新增 {N(n)} Token",
+                id:(chat?"ChatForecast":"Predict")+key+"_"+j);
+        }
+    }
+    void ConversationRows(ProjectRow group,ProjectUsage project,ProjectUsage[] chats,int rank,int[] durations,long total)
+    {
+        long count=project.Amount(range);
+        var heading=group.Heading;
+        var label=heading.Set(0,$"{chats.Length} 个对话",muted,"含各对话发起的子代理及后台任务",small:true,id:$"ChatHeader{rank}");
+        label.Margin=new Thickness(28,0,0,0);
+        heading.Set(1,"实际 Token",muted,project.Name,small:true);
+        heading.Set(2,"项目内",muted,$"对话用量 ÷ {project.Name} 的同期用量",small:true);
+        var info=heading.Set(3,$"按近 {basis} 分钟均速预测新增 Token",muted,"对话行已计入项目，不重复计入合计",small:true);
+        Grid.SetColumnSpan(info,5);
+        group.ResizeChats(chats.Length);
+        for(int i=0;i<chats.Length;i++)
+        {
+            var chat=chats[i];
+            var row=group.Chats[i];
+            var used=chat.Amount(range);
+            string tip=$"{chat.Name}\n{N(used)} Token · 占项目 {100d*used/count:0.00}% · 占本机 {100d*used/total:0.00}%\n今天 {N(chat.Today)}  ·  本周期 {N(chat.Period)}\n近 10 分钟 {N(chat.Ten)}  ·  近 1 小时 {N(chat.Hour)}";
+            var name=row.Set(0,chat.Name,secondary,tip,small:true,id:$"ChatName{rank}_{i}");
+            name.Margin=new Thickness(44,0,8,0);
+            name.TextWrapping=TextWrapping.Wrap;
+            name.MaxHeight=36;
+            WriteNumbers(row,chat,durations,count,tip,rank,i);
+        }
+    }
+    ProjectUsage[] Sorted(IEnumerable<ProjectUsage> items)=>items.Where(p=>p.Amount(range)>0)
+        .OrderByDescending(p=>speedOrder?p.Amount(basis==10?1:2):p.Amount(range))
+        .ThenByDescending(p=>p.Amount(range)).ThenBy(p=>p.Name).ToArray();
+
+    // Leave unchanged controls attached, so an automatic refresh preserves focus and scroll.
+    void SyncTable(List<UIElement> desired)
+    {
+        var children=TableRows.Children;
+        var focused=Keyboard.FocusedElement as Button;
+        var keep=desired.ToHashSet();
+        for(int i=children.Count-1;i>=0;i--)
+            if(!keep.Contains(children[i]))children.RemoveAt(i);
+        for(int i=0;i<desired.Count;i++)
+        {
+            var item=desired[i];
+            if(i<children.Count && children[i]==item)continue;
+            if(item is FrameworkElement {Parent:not null})children.Remove(item);
+            children.Insert(i,item);
+        }
+        if(focused!=null && keep.Contains(focused) && !focused.IsKeyboardFocusWithin)focused.Focus();
+    }
+
+    void RenderRows(string? change=null)
     {
         if(current is not Report r)return;
-        var list=r.Projects.Where(p=>p.Amount(range)>0)
-            .OrderByDescending(p=>speedOrder?p.Amount(basis==10?1:2):p.Amount(range))
-            .ThenByDescending(p=>p.Amount(range)).ThenBy(p=>p.Name).ToArray();
+        var list=Sorted(r.Projects);
         long total=list.Sum(p=>p.Amount(range));
-        TotalLabel.Text=$"{list.Length} 个项目   ·   合计 {N(total)} Token";
+        TotalLabel.Text=$"{list.Length} 个项目   ·   {N(total)} Token";
         Updated.Text=r.Now.ToString("HH:mm:ss")+" 更新";
         var reset=DateTimeOffset.FromUnixTimeMilliseconds(r.Reset).ToLocalTime().AddDays(-7);
         bool split=r.Used!=null && r.Reset>0 && reset.Date==r.Now.Date;
@@ -166,82 +357,59 @@ public partial class ProjectWindow : Window
             _=>$"{r.Now.AddMinutes(range==1?-10:-60):HH:mm:ss} – {r.Now:HH:mm:ss} · 滚动统计"};
         string actual=range switch{1=>"近 10 分钟",2=>"近 1 小时",3=>"本周期",_=>"今日用量"};
         int[] durations=[10,30,60,custom];
-        var h=MakeGrid();
-        Cell(h,0,"项目  /  点击展开对话",muted,"子代理的用量已合并到主对话",title:true);
-        Cell(h,1,actual,white,"对应时段的实际 Token 消耗",title:true);
-        Cell(h,2,"占比",green,"项目用量 ÷ 同一时段本机总用量",title:true);
-        Cell(h,3,"每分钟",muted,$"近 {basis} 分钟的平均消耗",title:true);
-        for(int j=0;j<4;j++)Cell(h,4+j,$"+{durations[j]} 分钟",j==3?green:blue,$"再持续 {durations[j]} 分钟所需的 Token",title:true);
-        Columns.Children.Clear();Columns.Children.Add(h);
+        headers.Set(0,narrow?"项目与对话":"项目  /  点击展开对话",muted,"子代理的用量已合并到主对话",small:true);
+        headers.Set(1,actual,muted,"对应时段的实际 Token 消耗",small:true);
+        headers.Set(2,"占比",muted,"项目用量 ÷ 同一时段本机总用量",small:true);
+        headers.Set(3,"每分钟",muted,$"近 {basis} 分钟的平均消耗",small:true);
+        for(int j=0;j<4;j++)headers.Set(4+j,$"+{durations[j]} 分钟",j==3?mint:muted,$"再持续 {durations[j]} 分钟所需的 Token",small:true);
         Placeholder.Visibility=list.Length==0?Visibility.Visible:Visibility.Collapsed;
-        double scroll=ProjectScroll.VerticalOffset;
-        double y=0;
-        TableRows.Children.Clear();
+        var desired=new List<UIElement>();
+        var keys=new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         for(int i=0;i<list.Length;i++)
         {
             var p=list[i];
-            long count=p.Amount(range), activity=p.Amount(basis==10?1:2);
-            var grid=MakeGrid();
-            double percent=100d*count/total;
+            var key=r.ProjectKeys[p.Name];
+            keys.Add(key);
+            if(!rows.TryGetValue(key,out var row))
+            {
+                rows[key]=row=new ProjectRow((Style)Resources["ProjectToggle"]);
+                row.Toggle.Click+=(_,_)=>ToggleProject(key);
+            }
+            bool open=expanded.Contains(key);
+            var all=r.Conversations[p.Name];
+            int chatCount=all.Count(c=>c.Amount(range)>0);
             string hint=p.Name+$"\n今天 {N(p.Today)} Token";
             hint+=split?$"\n重置前 {N(Math.Max(0,p.Today-p.Period))}   重置后 {N(p.Period)}":$"\n本周期 {N(p.Period)}";
             hint+=$"\n近 10 分钟 {N(p.Ten)}   近 1 小时 {N(p.Hour)}";
-            var key=r.ProjectKeys[p.Name];
-            bool open=expanded.Contains(key);
-            var chats=r.Conversations[p.Name].Where(c=>c.Amount(range)>0)
-                .OrderByDescending(c=>speedOrder?c.Amount(basis==10?1:2):c.Amount(range))
-                .ThenByDescending(c=>c.Amount(range)).ThenBy(c=>c.Name).ToArray();
-            var arrow=new System.Windows.Shapes.Path{Stroke=open?green:muted,StrokeThickness=1.6,
-                Data=Geometry.Parse(open?"M 0,1 L 4,5 L 8,1":"M 1,0 L 5,4 L 1,8"),Margin=new Thickness(10,0,0,2),
-                VerticalAlignment=VerticalAlignment.Center,HorizontalAlignment=HorizontalAlignment.Left};
-            grid.Children.Add(arrow);
-            var pos=Cell(grid,0,$"{i+1:00}   {p.Name}",i==0||open?green:white,hint+$"\n{chats.Length} 个对话，点击"+(open?"收起":"展开"),i==0||open,key:"Project"+i);
-            pos.Margin=new Thickness(24,0,4,3);
-            var bar=new Border{Height=2,Background=i==0?green:blue,Opacity=.78,CornerRadius=new CornerRadius(1),Width=Math.Max(1,190*percent/100),
-                HorizontalAlignment=HorizontalAlignment.Left,VerticalAlignment=VerticalAlignment.Bottom,Margin=new Thickness(34,0,0,3)};
-            bar.Margin=new Thickness(47,0,0,3);
-            bar.Width=Math.Max(1,160*percent/100);
-            grid.Children.Add(bar);
-            Cell(grid,1,N(count),white,hint,true,key:"Usage"+i);
-            Cell(grid,2,Share(percent),green,$"{percent:0.0000}% · 分母为 {N(total)} Token",true,key:"Share"+i);
-            Cell(grid,3,Qty((long)Math.Round(activity/(double)basis)),activity>0?muted:dim,$"近 {basis} 分钟平均每分钟 {activity/(double)basis:N1} Token",key:"PerMin"+i);
-            for(int j=0;j<4;j++)
+            string action=open?"收起":"展开";
+            var pos=row.Main.Set(0,narrow?p.Name:$"{i+1:00}   {p.Name}",open?mint:white,hint+$"\n{chatCount} 个对话，点击"+action,open,id:"Project"+i);
+            pos.Margin=new Thickness(28,0,8,0);
+            WriteNumbers(row.Main,p,durations,total,hint,i);
+            AutomationProperties.SetAutomationId(row.Toggle,"ToggleProject"+i);
+            AutomationProperties.SetName(row.Toggle,$"{action} {p.Name} · {chatCount} 个对话");
+            desired.Add(row.Toggle);
+            if(open)ConversationRows(row,p,Sorted(all),i,durations,total);
+            UpdateExpansion(row,open,change==key);
+            if(open||row.Closing)
             {
-                long n=p.Forecast(durations[j],basis);
-                Cell(grid,4+j,Qty(n),n==0?dim:j==3?green:blue,$"{p.Name}\n再运行 {durations[j]} 分钟预计新增 {N(n)} Token",j==3,key:$"Predict{i}_{j}");
+                desired.Add(row.DetailLabel);
+                desired.Add(row.Details);
             }
-            var button=new Button{Style=(Style)Resources["ProjectToggle"],Content=grid,
-                Background=open?active:i%2==0?Brushes.Transparent:stripe};
-            AutomationProperties.SetAutomationId(button,"ToggleProject"+i);
-            AutomationProperties.SetName(button,$"{(open?"收起":"展开")} {p.Name} · {chats.Length} 个对话");
-            button.Click+=(_,_)=>ToggleProject(key);
-            TableRows.Children.Add(button);
-            double height=37+(open?29+44*chats.Length:0);
-            if(open)
-            {
-                ConversationRows(p,chats,i,durations,total);
-                if(key==reveal && ProjectScroll.ViewportHeight>0)
-                {
-                    if(y<scroll)scroll=y;
-                    else if(y+height>scroll+ProjectScroll.ViewportHeight)
-                        scroll=Math.Min(y,y+height-ProjectScroll.ViewportHeight);
-                }
-            }
-            y+=height;
         }
-        ProjectScroll.ScrollToVerticalOffset(scroll);
-        var sum=MakeGrid();
-        Cell(sum,0,"合计  /  所列项目",green,"仅汇总当前列表",true);
-        Cell(sum,1,N(total),white,"所选范围总计",true,key:"SumActual");
-        Cell(sum,2,total>0?"100%":"—",green,"各行占比独立四舍五入",true);
+        foreach(var removed in rows.Keys.Where(k=>!keys.Contains(k)).ToArray())rows.Remove(removed);
+        SyncTable(desired);
+        if(!Animate && change!=null && expanded.Contains(change) && rows.TryGetValue(change,out var revealed))
+            Reveal(revealed);
+        totals.Set(0,"合计",white,"仅汇总当前列表",true);
+        totals.Set(1,N(total),white,"所选范围总计",true,id:"SumActual");
+        totals.Set(2,total>0?"100%":"—",white,"各行占比独立四舍五入",true);
         long speed=list.Sum(p=>p.Amount(basis==10?1:2));
-        Cell(sum,3,Qty((long)Math.Round(speed/(double)basis)),white,$"{speed/(double)basis:N1} Token / 分钟",true);
+        totals.Set(3,Qty((long)Math.Round(speed/(double)basis)),white,$"{speed/(double)basis:N1} Token / 分钟",true);
         for(int j=0;j<4;j++)
         {
             long n=list.Sum(p=>p.Forecast(durations[j],basis));
-            Cell(sum,4+j,Qty(n),j==3?green:white,$"再运行 {durations[j]} 分钟合计预计新增 {N(n)} Token",true,key:"SumPredict"+j);
+            totals.Set(4+j,Qty(n),j==3?mint:white,$"再运行 {durations[j]} 分钟合计预计新增 {N(n)} Token",true,id:"SumPredict"+j);
         }
-        TotalsRow.Children.Clear();TotalsRow.Children.Add(sum);
     }
     internal void Capture(string file)
     {
