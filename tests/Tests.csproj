@@ -9,6 +9,7 @@
     <NuGetAudit>false</NuGetAudit>
   </PropertyGroup>
   <ItemGroup>
+    <Compile Include="../TokenLens/I18n.cs" Link="I18n.cs"/>
     <Compile Include="../TokenLens/Meter.cs" Link="Meter.cs"/>
     <Compile Include="../TokenLens/Report.cs" Link="Report.cs"/>
     <Compile Include="../TokenLens/Zstd.cs" Link="Zstd.cs"/>

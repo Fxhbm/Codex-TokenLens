@@ -1,15 +1,17 @@
 # Codex-TokenLens
 
+**简体中文**　·　[English](README.en.md)　·　[MIT](LICENSE)
+
 **哪个项目用得最多，哪个对话还在跑，按现在的速度能用到几点？**
 
-这是一个中文 Windows 桌面浮窗。它读取本机 Codex 会话和账号周额度，按项目和对话统计 Token，在额度耗尽或恢复时发出提醒。
+TokenLens 是 Windows 上的 Codex 用量浮窗。点开项目能看到每个对话的消耗，还能估算周额度用到几点，设置重置倒计时。
 
-**[下载 Windows x64 版](https://github.com/Fxhbm/Codex-TokenLens/releases/latest)**　·　[查看对话明细](#项目与对话)　·　[比较用券时机](#用券时机怎么算)　·　[从源码构建](#从源码构建)　·　[MIT](LICENSE)
+**[下载中文版 · Windows x64](https://github.com/Fxhbm/Codex-TokenLens/releases/download/v1.1.1/Codex-TokenLens-v1.1.1-zh-CN-win-x64.zip)**　·　[Download in English](https://github.com/Fxhbm/Codex-TokenLens/releases/download/v1.1.1/Codex-TokenLens-v1.1.1-en-US-win-x64.zip)　·　[全部版本](https://github.com/Fxhbm/Codex-TokenLens/releases)
 
 <p align="center">
-  <a href="docs/dashboard.png"><img src="docs/dashboard.png" width="37%" alt="桌面浮窗，周额度剩余 66%，下方为用量走势和耗尽预测"></a>
+  <a href="docs/dashboard.png"><img src="docs/dashboard.png" width="35%" alt="大号 Tibo 倒计时、周额度、用量走势和耗尽预测"></a>
   &nbsp;
-  <a href="docs/quota.png"><img src="docs/quota.png" width="58%" alt="用券菜单，比较现在、预计耗尽时和自定义时间的收益，设置本地倒计时"></a>
+  <a href="docs/quota.png"><img src="docs/quota.png" width="61%" alt="用券菜单，比较现在、预计耗尽时和自定义时间的收益，设置本地倒计时"></a>
 </p>
 
 > 独立开源工具，与 OpenAI 无隶属关系。截图和动图均由程序使用虚构数据生成。
@@ -17,10 +19,12 @@
 ## 开始使用
 
 1. 在 Windows x64 上登录 Codex，运行一次任务，确保本机已有会话记录。
-2. 从 [Releases](https://github.com/Fxhbm/Codex-TokenLens/releases/latest) 下载文件名以 `win-x64.zip` 结尾的压缩包。解压后运行 `TokenLens.exe`。升级时先退出旧版，保留本机数据目录即可沿用原有设置。
+2. 从 [Releases](https://github.com/Fxhbm/Codex-TokenLens/releases/latest) 选择 `zh-CN` 中文版或 `en-US` 英文版。解压后运行 `TokenLens.exe`。升级时先退出旧版，保留本机数据目录即可沿用原有设置。
 3. 如果缺少运行环境，请安装微软的 [.NET 8 Desktop Runtime · Windows x64](https://dotnet.microsoft.com/en-us/download/dotnet/8.0)。已安装 .NET 8 桌面运行时的电脑可以直接运行。
 
-首次启动会扫描本机历史，此后每 3 秒增量刷新。历史记录较多时，完整统计需要一点时间。拖动标题栏可移动浮窗，双击可切换精简模式，图钉控制置顶。界面跟随 Windows 的动画效果设置。
+两个版本共用设置和缓存，一次只运行一个。请先退出浮窗再切换语言。发行包尚未做代码签名，可用对应版本的 `SHA256SUMS.txt` 核对下载文件。
+
+首次启动会扫描本机历史，此后每 3 秒增量刷新。历史记录较多时，完整统计需要一点时间。拖动标题栏可移动浮窗，双击可切换精简模式，图钉竖直实心时已置顶，倾斜空心时已取消置顶。界面跟随 Windows 的动画效果设置。
 
 **看懂浮窗**　圆环代表账号周额度剩余比例。旁边带有 ≈ 的 Token 数是估算值。下方 30 根柱覆盖近 1 小时，每根代表 2 分钟，薄荷色部分对应最近 10 分钟。鼠标划过柱子即可看到时间和用量。「统计说明」列出账号核对时间、估算依据和缓存用量。
 
@@ -43,9 +47,19 @@
 
 拖动两个滑块，改变已过天数和假设已用比例，「自定义试算」行会同步更新。
 
-- **Tibo 预计重置**是可选的一次性时间。选择本地日期并输入 24 小时制时分，点击「保存时间」。出现勾号后，浮窗开始倒计时。可以随时修改或清除。时间存储为绝对时间点，显示采用本机时区。
-- 倒计时结束仍未恢复时，继续显示已超过的时间。只有检测到额度恢复或用尽才会弹出置顶提醒并播放系统提示音。监测需要电脑处于唤醒状态，且程序仍在运行。
+- **Tibo 预计重置**是可选的一次性时间。按本机时间选择日期，填写 24 小时制的时分，点「保存时间」。主窗顶部和精简模式都会显示大号倒计时。点它即可修改或清除。
 - 只查询额度和可用券，**没有兑换按钮，不会自动用券**。具体能否兑换、券的覆盖范围和新排期以账号页面为准。可查阅 [OpenAI 重置规则](https://help.openai.com/en/articles/20001498-how-resets-work-in-codex)。
+
+## 三种桌面提醒
+
+| 预计时间已到 | 额度已恢复 | 额度已用尽 |
+| :---: | :---: | :---: |
+| [![琥珀色到点提醒](docs/due.png)](docs/due.png) | [![绿色重置提醒](docs/restored.png)](docs/restored.png) | [![红色耗尽提醒](docs/empty.png)](docs/empty.png) |
+| 倒计时归零，继续等待账号确认。 | 检测到真实重置，收起倒计时。 | 检测到周额度剩余 0%，继续监测恢复。 |
+
+若额度提前恢复，会跳过原定的到点提醒。若恢复较晚，倒计时转为超时计时，确认恢复后再提醒。提醒窗口置顶，提示音受系统音量和声音设置影响。监测需要电脑处于唤醒状态且程序在运行。
+
+以上三种窗口均在隔离环境中用模拟事件触发并截图。已检查关闭、提前重置、延迟恢复以及重启后避免重复提醒。实际提醒时间取决于额度数据更新和本机轮询。
 
 ### 用券时机怎么算
 
@@ -80,11 +94,11 @@
 
 ```powershell
 dotnet run --project .\tests\Tests.csproj -c Release
-dotnet publish .\TokenLens\TokenLens.csproj -c Release -o .\publish
-.\publish\TokenLens.exe
+dotnet publish .\TokenLens\TokenLens.csproj -c Release -o .\publish\zh
+dotnet publish .\TokenLens\TokenLens.csproj -c Release -p:TokenLensLanguage=en -o .\publish\en
 ```
 
-测试使用合成数据。启动时添加 `--projects` 可直接打开项目排行，`--quota` 可直接打开用券试算。无需配置 API Key。
+测试使用合成数据。启动时可用 `--en` 或 `--zh` 指定界面语言。启动时添加 `--projects` 可直接打开项目排行，`--quota` 可直接打开用券试算。无需配置 API Key。
 
 ## 许可证
 

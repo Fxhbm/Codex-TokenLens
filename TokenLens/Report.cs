@@ -146,15 +146,15 @@ internal sealed class Report
         long from;
         if(hourFirst.At>0 && high-hourFirst.Used>=3)
         {
-            from=hourFirst.At;r.CalibrationPoints=high-hourFirst.Used;r.Basis="近 1 小时";
+            from=hourFirst.At;r.CalibrationPoints=high-hourFirst.Used;r.Basis=I18n.T("近 1 小时","the last hour");
         }
         else if(first.Used<=1 && first.At-start<60*Minute)
         {
-            from=start-1;r.CalibrationPoints=high;r.Basis="本周期";
+            from=start-1;r.CalibrationPoints=high;r.Basis=I18n.T("本周期","this week");
         }
         else
         {
-            from=first.At;r.CalibrationPoints=high-first.Used;r.Basis="周期内已记录时段";
+            from=first.At;r.CalibrationPoints=high-first.Used;r.Basis=I18n.T("周期内已记录时段","the recorded part of this week");
         }
         r.CalibrationTokens=recent.Where(p=>p.At>from&&p.At<=r.LastQuota).Sum(p=>p.Tokens);
         if(r.CalibrationPoints>=1 && r.CalibrationTokens>0)

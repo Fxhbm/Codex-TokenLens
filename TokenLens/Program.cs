@@ -11,6 +11,7 @@ internal static class Program
     [STAThread]
     public static int Main(string[] args)
     {
+        I18n.Configure(args);
         Folder=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"Codex-TokenLens");
         try
         {
@@ -37,7 +38,7 @@ internal static class Program
         }
         catch(Exception e)
         {
-            MessageBox.Show("无法打开监视器。"+e.Message,"Codex-TokenLens",MessageBoxButton.OK,MessageBoxImage.Error);
+            MessageBox.Show(I18n.T("无法打开监视器。","Could not start TokenLens. ")+e.Message,"Codex-TokenLens",MessageBoxButton.OK,MessageBoxImage.Error);
             return 1;
         }
     }

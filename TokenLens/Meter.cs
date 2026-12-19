@@ -8,9 +8,9 @@ namespace TokenLens;
 internal readonly record struct Sample(long At, long Tokens, long Cached, long Reset, double Used);
 internal sealed class Session
 {
-    public ProjectRef Project=new("unknown","未归类");
+    public ProjectRef Project=new("unknown",I18n.T("未归类","Unassigned"));
     public Guid ConversationId=Guid.NewGuid();
-    public string ConversationName="未命名对话";
+    public string ConversationName=I18n.T("未命名对话","Untitled conversation");
     public long Size, Modified, Offset, Total, Cached, Context, Capacity, ContextTime;
     public int Bad;
     public bool IsAgent;
@@ -233,7 +233,7 @@ internal sealed class Meter
                 if(sessions.TryGetValue(key,out var saved))next[key]=saved;
             }
         }
-        if(found.Count==0 && sessions.Count>0 && errors>0)throw new IOException("日志目录不可用");
+        if(found.Count==0 && sessions.Count>0 && errors>0)throw new IOException(I18n.T("日志目录不可用","Log directory unavailable"));
         if(sessions.Count!=next.Count)dirty=true;
         sessions=next;
         projects.Bind(sessions,found);

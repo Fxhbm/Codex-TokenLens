@@ -100,7 +100,7 @@ internal sealed class Projects
                     bool temporary=path.Contains(@"\Documents\Codex\",StringComparison.OrdinalIgnoreCase)||
                         path.Contains(@"\.chatgpt-projects\",StringComparison.OrdinalIgnoreCase);
                     if(temporary && byDirectory.TryGetValue(path,out var title))leaf=title;
-                    if(leaf.StartsWith("g-p-",StringComparison.OrdinalIgnoreCase))leaf="ChatGPT 项目 "+leaf[^Math.Min(4,leaf.Length)..];
+        if(leaf.StartsWith("g-p-",StringComparison.OrdinalIgnoreCase))leaf=I18n.T("ChatGPT 项目 ","ChatGPT project ")+leaf[^Math.Min(4,leaf.Length)..];
                     if(leaf.Length==0)leaf=path;
                     project=new("d:"+path,leaf);
                 }
@@ -112,7 +112,7 @@ internal sealed class Projects
     string Label(Guid id)
     {
         if(names.TryGetValue(id,out string? name)&&!string.IsNullOrWhiteSpace(name)&&name!="Guardian review")return name;
-        string kind=name=="Guardian review"?"未关联的后台审核":"未命名对话";
+        string kind=name=="Guardian review"?I18n.T("未关联的后台审核","Unlinked review"):I18n.T("未命名对话","Untitled conversation");
         return $"{kind} · {id.ToString("N")[^6..]}";
     }
     void ReadNames()

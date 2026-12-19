@@ -1,18 +1,29 @@
 using System.IO;
 using System.Text.Json;
+using static TokenLens.I18n;
 namespace TokenLens;
 
-internal enum Alarm { None, Restored, Empty }
+internal enum Alarm { None, Restored, Empty, Due }
 internal sealed class Watch
 {
     public long Target {get;set;}
     public long ArmedAt {get;set;}
+    public bool DueNotified {get;set;}
     public void Schedule(long ms,long now)
     {
         if(ms<0||ms>0&&ms<=now)throw new ArgumentOutOfRangeException(nameof(ms));
+        if(Target!=ms)DueNotified=false;
         Target=ms;ArmedAt=ms==0?0:now;
     }
     public bool IsScheduled()=>Target>0 && ArmedAt>0 && Restored<ArmedAt;
+    // Passing the estimated time says nothing about the account's actual quota.
+    // Keep the schedule armed until Observe sees a real reset.
+    public Alarm CheckDeadline(long now)
+    {
+        if(!IsScheduled()||DueNotified||now<Target)return Alarm.None;
+        DueNotified=true;
+        return Alarm.Due;
+    }
     public long At {get;set;}
     public long Reset {get;set;}
     public long OldReset {get;set;}
@@ -44,11 +55,11 @@ internal sealed class Watch
     public (string Label,string Value) Countdown(long now)
     {
         if(!IsScheduled())return Restored>0
-            ? (ArmedAt>0 && Restored<Target?"已提前重置":"已检测到重置",Local(Restored).ToString("MM/dd HH:mm:ss"))
-            : ("未设置","—");
+            ? (ArmedAt>0 && Restored<Target?T("已提前重置","Reset early"):T("已检测到重置","Reset detected"),Local(Restored).ToString("MM/dd HH:mm:ss"))
+            : (T("未设置","Not set"),"—");
         long seconds=(Math.Abs(Target-now)+(now<Target?999:0))/1000;
         string text=$"{seconds/3600:D2}:{seconds/60%60:D2}:{seconds%60:D2}";
-        return (now<Target?"Tibo 预计重置":"等待重置 · 已过",text);
+        return (now<Target?T("Tibo 预计重置","Tibo ETA"):T("等待重置 · 已过","Overdue by"),text);
     }
     public int PollSeconds(long now)
     {

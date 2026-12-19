@@ -4,7 +4,7 @@
     xmlns:local="clr-namespace:TokenLens"
     Width="356" SizeToContent="Height" WindowStyle="None" ResizeMode="NoResize"
     Background="Transparent" AllowsTransparency="True" Topmost="True" ShowActivated="False"
-    Title="Codex · Token 用量" FontFamily="Segoe UI, Microsoft YaHei UI" FontSize="13"
+    Title="{local:Tr Zh='Codex · Token 用量', En='Codex · Token usage'}" FontFamily="Segoe UI, Microsoft YaHei UI" FontSize="13"
     Foreground="#F4F4F5" UseLayoutRounding="True" TextOptions.TextFormattingMode="Display"
     WindowStartupLocation="Manual" KeyDown="KeyAction">
     <Window.Resources>
@@ -104,25 +104,25 @@
                           Data="M 8.5,1.6 A 7,7 0 1 1 8.49,1.6 M 13.6,13.6 L 18,18 M 5.6,9 V 10 M 8.5,6 V 10 M 11.4,7.5 V 10"/>
                     <TextBlock FontWeight="SemiBold" FontSize="15" Text="TokenLens" Margin="8,0,0,0" VerticalAlignment="Center"/>
                     <Ellipse x:Name="Indicator" Fill="#F7BB77" Width="6" Height="6" Margin="16,2,6,0"/>
-                    <TextBlock x:Name="Stamp" Style="{StaticResource Caption}" FontSize="11" Text="正在读取" Margin="0,2,0,0"/>
+                    <TextBlock x:Name="Stamp" Style="{StaticResource Caption}" FontSize="11" Text="{local:Tr Zh='正在读取', En='Loading…'}" Margin="0,2,0,0"/>
                 </StackPanel>
                 <StackPanel HorizontalAlignment="Right" Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,8,0">
-                    <Button x:Name="Pin" Click="TogglePin" ToolTip="取消置顶" Foreground="{StaticResource Mint}" AutomationProperties.Name="置顶">
+                    <Button x:Name="Pin" Click="TogglePin" ToolTip="{local:Tr Zh='取消置顶', En='Unpin'}" Foreground="{StaticResource Mint}" AutomationProperties.Name="{local:Tr Zh='置顶', En='Keep on top'}">
                         <Path x:Name="PinIcon" Style="{StaticResource Glyph}" RenderTransformOrigin="0.5,0.5"
                               Data="M 4.25,1.75 H 11.75 V 3.25 L 10.5,4.25 V 7.25 L 13,9.75 V 10.25 H 3 V 9.75 L 5.5,7.25 V 4.25 L 4.25,3.25 Z M 8,10.25 V 14.75">
                             <Path.RenderTransform><RotateTransform x:Name="PinAngle"/></Path.RenderTransform>
                         </Path>
                     </Button>
-                    <Button x:Name="Shrink" Click="ToggleCompact" ToolTip="切换精简模式" AutomationProperties.Name="精简模式">
+                    <Button x:Name="Shrink" Click="ToggleCompact" ToolTip="{local:Tr Zh='切换精简模式', En='Switch to compact mode'}" AutomationProperties.Name="{local:Tr Zh='精简模式', En='Compact mode'}">
                         <Path x:Name="CompactIcon" Style="{StaticResource Glyph}" Data="M 2,6 L 6,6 L 6,2 M 10,14 L 10,10 L 14,10 M 6,6 L 1.5,1.5 M 10,10 L 14.5,14.5"/>
                     </Button>
-                    <Button Click="Minimize" ToolTip="最小化" AutomationProperties.Name="最小化"><Path Style="{StaticResource Glyph}" Data="M 3,8 L 13,8"/></Button>
-                    <Button Click="Exit" ToolTip="关闭" AutomationProperties.Name="关闭"><Path Style="{StaticResource Glyph}" Data="M 3.5,3.5 L 12.5,12.5 M 3.5,12.5 L 12.5,3.5"/></Button>
+                    <Button Click="Minimize" ToolTip="{local:Tr Zh='最小化', En='Minimize'}" AutomationProperties.Name="{local:Tr Zh='最小化', En='Minimize'}"><Path Style="{StaticResource Glyph}" Data="M 3,8 L 13,8"/></Button>
+                    <Button Click="Exit" ToolTip="{local:Tr Zh='关闭', En='Close'}" AutomationProperties.Name="{local:Tr Zh='关闭', En='Close'}"><Path Style="{StaticResource Glyph}" Data="M 3.5,3.5 L 12.5,12.5 M 3.5,12.5 L 12.5,3.5"/></Button>
                 </StackPanel>
             </Grid>
             <Button x:Name="CountdownBand" DockPanel.Dock="Top" Style="{StaticResource Block}"
                     Visibility="Collapsed" Margin="8,0,8,8" Padding="12,8,12,6"
-                    Background="#1C3330" Click="ToggleQuota" ToolTip="点击修改或清除 Tibo 预计重置时间">
+                    Background="#1C3330" Click="ToggleQuota" ToolTip="{local:Tr Zh='点击修改或清除 Tibo 预计重置时间', En='Edit or clear the estimated Tibo reset time'}">
                 <StackPanel>
                     <Grid Height="24">
                         <Path Style="{StaticResource Line}" Stroke="{Binding Foreground, ElementName=CountdownTime}" HorizontalAlignment="Left"
@@ -140,7 +140,7 @@
             <ScrollViewer x:Name="Viewport" HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
             <StackPanel>
                 <Button x:Name="OpenQuota" Style="{StaticResource Block}" Background="#202023"
-                        Padding="12,12,12,8" Click="ToggleQuota" AutomationProperties.Name="周额度与重置券">
+                        Padding="12,12,12,8" Click="ToggleQuota" AutomationProperties.Name="{local:Tr Zh='周额度与重置券', En='Weekly quota and reset credits'}">
                     <StackPanel>
                         <Grid x:Name="Hero" Height="88">
                             <Grid.ColumnDefinitions><ColumnDefinition Width="88"/><ColumnDefinition Width="16"/><ColumnDefinition/></Grid.ColumnDefinitions>
@@ -152,16 +152,16 @@
                             </Grid>
                             <StackPanel Grid.Column="2" VerticalAlignment="Center">
                                 <Grid Height="20">
-                                    <TextBlock Text="周额度剩余" Style="{StaticResource Caption}" Foreground="#DADADD"/>
+                                    <TextBlock Text="{local:Tr Zh='周额度剩余', En='Weekly quota left'}" Style="{StaticResource Caption}" Foreground="#DADADD"/>
                                     <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
-                                        <TextBlock x:Name="QuotaLink" Text="用券试算" Style="{StaticResource Caption}"/>
+                                        <TextBlock x:Name="QuotaLink" Text="{local:Tr Zh='用券试算', En='Plan reset'}" Style="{StaticResource Caption}"/>
                                         <Path x:Name="QuotaChevron" Style="{StaticResource Line}" Data="M 6,4 L 10,8 L 6,12" RenderTransformOrigin="0.5,0.5"/>
                                     </StackPanel>
                                 </Grid>
                                 <Viewbox Height="34" StretchDirection="DownOnly" HorizontalAlignment="Left">
                                     <TextBlock x:Name="Estimated" Text="—" Style="{StaticResource Number}" FontSize="20"/>
                                 </Viewbox>
-                                <TextBlock x:Name="ResetLabel" Style="{StaticResource Caption}" Text="等待额度快照" Margin="0,2,0,0"/>
+                                <TextBlock x:Name="ResetLabel" Style="{StaticResource Caption}" Text="{local:Tr Zh='等待额度快照', En='Waiting for quota data'}" Margin="0,2,0,0"/>
                             </StackPanel>
                         </Grid>
                         <TextBlock x:Name="Warning" Visibility="Collapsed" TextWrapping="Wrap" Foreground="#FFCA86" FontSize="12" Margin="0,8,0,0"/>
@@ -178,19 +178,19 @@
                     </StackPanel>
                 </Button>
                 <Button x:Name="OpenProjects" Style="{StaticResource Block}" Click="ToggleProjects" Margin="8,4,8,0"
-                        ToolTip="展开今日项目与对话" AutomationProperties.Name="展开项目用量排行">
+                        ToolTip="{local:Tr Zh='展开今日项目与对话', En='Show projects and conversations for today'}" AutomationProperties.Name="{local:Tr Zh='展开项目用量排行', En='Open project rankings'}">
                     <StackPanel>
                         <Grid Height="20">
-                            <TextBlock Text="今日用量最高" Style="{StaticResource Caption}"/>
+                            <TextBlock Text="{local:Tr Zh='今日用量最高', En='Top project today'}" Style="{StaticResource Caption}"/>
                             <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
-                                <TextBlock x:Name="ShowAll" Text="全部项目" Style="{StaticResource Caption}"/>
+                                <TextBlock x:Name="ShowAll" Text="{local:Tr Zh='全部项目', En='Projects'}" Style="{StaticResource Caption}"/>
                                 <Path x:Name="ProjectChevron" Style="{StaticResource Line}" Data="M 6,4 L 10,8 L 6,12" RenderTransformOrigin="0.5,0.5"/>
                             </StackPanel>
                         </Grid>
                         <Grid Height="28">
                             <Grid.ColumnDefinitions><ColumnDefinition Width="24"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
                             <Path Style="{StaticResource Line}" Stroke="#D0D0D5" HorizontalAlignment="Left" Data="M 1.5,4 Q 1.5,2.5 3,2.5 H 6 L 8,4.5 H 13 Q 14.5,4.5 14.5,6 V 12 Q 14.5,13.5 13,13.5 H 3 Q 1.5,13.5 1.5,12 Z M 1.5,6.5 H 14.5"/>
-                            <TextBlock x:Name="Leader" Grid.Column="1" Text="正在统计" TextTrimming="CharacterEllipsis" FontSize="15" FontWeight="SemiBold" VerticalAlignment="Center"/>
+                            <TextBlock x:Name="Leader" Grid.Column="1" Text="{local:Tr Zh='正在统计', En='Calculating…'}" TextTrimming="CharacterEllipsis" FontSize="15" FontWeight="SemiBold" VerticalAlignment="Center"/>
                             <TextBlock x:Name="LeaderUsage" Grid.Column="2" Style="{StaticResource Number}" Margin="8,0,0,0"/>
                             <TextBlock x:Name="LeaderShare" Grid.Column="3" Foreground="{StaticResource Mint}" Style="{StaticResource Number}" Margin="12,0,0,0"/>
                         </Grid>
@@ -203,7 +203,7 @@
                         <StackPanel Margin="0,0,8,0">
                             <StackPanel Orientation="Horizontal">
                                 <Border Width="8" Height="8" Background="{StaticResource Mint}" CornerRadius="2" Margin="0,1,6,0"/>
-                                <TextBlock Text="近 10 分钟" Style="{StaticResource Caption}"/>
+                                <TextBlock Text="{local:Tr Zh='近 10 分钟', En='Last 10 min'}" Style="{StaticResource Caption}"/>
                             </StackPanel>
                             <Viewbox StretchDirection="DownOnly" HorizontalAlignment="Left" Height="32">
                                 <TextBlock x:Name="Ten" Text="—" FontSize="21" Style="{StaticResource Number}"/>
@@ -212,30 +212,30 @@
                         <StackPanel Grid.Column="1" Margin="8,0,0,0">
                             <StackPanel Orientation="Horizontal">
                                 <Border Width="8" Height="8" Background="#747880" CornerRadius="2" Margin="0,1,6,0"/>
-                                <TextBlock Text="近 1 小时" Style="{StaticResource Caption}"/>
+                                <TextBlock Text="{local:Tr Zh='近 1 小时', En='Last hour'}" Style="{StaticResource Caption}"/>
                             </StackPanel>
                             <Viewbox StretchDirection="DownOnly" HorizontalAlignment="Left" Height="32">
                                 <TextBlock x:Name="Hour" Text="—" FontSize="21" Style="{StaticResource Number}"/>
                             </Viewbox>
                         </StackPanel>
                     </Grid>
-                    <local:HistoryPlot x:Name="Graph" Height="56" Margin="-1,4,-1,0" AutomationProperties.Name="近一小时用量，每柱两分钟"/>
+                    <local:HistoryPlot x:Name="Graph" Height="56" Margin="-1,4,-1,0" AutomationProperties.Name="{local:Tr Zh='近一小时用量，每柱两分钟', En='Token usage in the last hour, two minutes per bar'}"/>
                     <Grid Height="24">
                         <Grid x:Name="Axis">
-                            <TextBlock Text="60 分钟前" Style="{StaticResource Caption}" FontSize="11"/>
-                            <TextBlock Text="每柱 2 分钟" Style="{StaticResource Caption}" HorizontalAlignment="Center" FontSize="11"/>
-                            <TextBlock Text="现在" Style="{StaticResource Caption}" HorizontalAlignment="Right" FontSize="11"/>
+                            <TextBlock Text="{local:Tr Zh='60 分钟前', En='1 hour ago'}" Style="{StaticResource Caption}" FontSize="11"/>
+                            <TextBlock Text="{local:Tr Zh='每柱 2 分钟', En='2 min per bar'}" Style="{StaticResource Caption}" HorizontalAlignment="Center" FontSize="11"/>
+                            <TextBlock Text="{local:Tr Zh='现在', En='Now'}" Style="{StaticResource Caption}" HorizontalAlignment="Right" FontSize="11"/>
                         </Grid>
                         <TextBlock x:Name="Reading" Style="{StaticResource Caption}" Foreground="{StaticResource Paper}" HorizontalAlignment="Center"/>
                     </Grid>
                     <Grid Margin="0,8,0,0">
-                        <Grid.ColumnDefinitions><ColumnDefinition Width="0.9*"/><ColumnDefinition Width="1.1*"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                        <Grid.ColumnDefinitions><ColumnDefinition Width="0.9*"/><ColumnDefinition Width="*"/><ColumnDefinition Width="1.1*"/></Grid.ColumnDefinitions>
                         <Grid.RowDefinitions><RowDefinition Height="24"/><RowDefinition Height="26"/><RowDefinition Height="26"/></Grid.RowDefinitions>
-                        <TextBlock Text="按平均速度" Style="{StaticResource Caption}"/>
-                        <TextBlock Text="预计可用" Grid.Column="1" Style="{StaticResource Caption}" HorizontalAlignment="Right"/>
-                        <TextBlock Text="预计耗尽" Grid.Column="2" Style="{StaticResource Caption}" HorizontalAlignment="Right"/>
-                        <TextBlock Text="近 10 分钟" Grid.Row="1" VerticalAlignment="Center"/>
-                        <TextBlock Text="近 1 小时" Grid.Row="2" VerticalAlignment="Center"/>
+                        <TextBlock Text="{local:Tr Zh='按平均速度', En='Average rate'}" Style="{StaticResource Caption}"/>
+                        <TextBlock Text="{local:Tr Zh='预计可用', En='Time left'}" Grid.Column="1" Style="{StaticResource Caption}" HorizontalAlignment="Right"/>
+                        <TextBlock Text="{local:Tr Zh='预计耗尽', En='Runs out'}" Grid.Column="2" Style="{StaticResource Caption}" HorizontalAlignment="Right"/>
+                        <TextBlock Text="{local:Tr Zh='近 10 分钟', En='Last 10 min'}" Grid.Row="1" VerticalAlignment="Center"/>
+                        <TextBlock Text="{local:Tr Zh='近 1 小时', En='Last hour'}" Grid.Row="2" VerticalAlignment="Center"/>
                         <TextBlock x:Name="TimeTen" Grid.Row="1" Grid.Column="1" Text="—" Style="{StaticResource Number}" FontSize="13"/>
                         <TextBlock x:Name="TimeHour" Grid.Row="2" Grid.Column="1" Text="—" Style="{StaticResource Number}" FontSize="13"/>
                         <TextBlock x:Name="EndTen" Grid.Row="1" Grid.Column="2" Text="—" Style="{StaticResource Number}" FontSize="13"/>
@@ -243,31 +243,32 @@
                     </Grid>
                     <Border Style="{StaticResource Rule}" Margin="0,12,0,8"/>
                     <Grid Height="24">
-                        <TextBlock Text="今日已用" Style="{StaticResource Caption}"/>
+                        <TextBlock Text="{local:Tr Zh='今日已用', En='Today'}" Style="{StaticResource Caption}"/>
                         <TextBlock x:Name="Today" Style="{StaticResource Number}" Text="—"/>
                     </Grid>
                     <Grid Height="24">
-                        <TextBlock x:Name="WeekLabel" Style="{StaticResource Caption}" Text="本周期已用"/>
+                        <TextBlock x:Name="WeekLabel" Style="{StaticResource Caption}" Text="{local:Tr Zh='本周期已用', En='This week'}"/>
                         <TextBlock x:Name="Week" Style="{StaticResource Number}" Text="—"/>
                     </Grid>
                     <Grid Height="24">
-                        <TextBlock Text="本机历史累计" Style="{StaticResource Caption}"/>
+                        <TextBlock Text="{local:Tr Zh='本机历史累计', En='All time on this PC'}" Style="{StaticResource Caption}"/>
                         <TextBlock x:Name="Lifetime" Style="{StaticResource Number}" Text="—"/>
                     </Grid>
                     <Border Style="{StaticResource Rule}" Margin="0,8,0,0"/>
                     <StackPanel x:Name="Details" Visibility="Collapsed" Margin="0,6,0,4">
-                        <TextBlock x:Name="ServerStatus" Style="{StaticResource Detail}" Text="正在核对额度"/>
+                        <TextBlock x:Name="ServerStatus" Style="{StaticResource Detail}" Text="{local:Tr Zh='正在核对额度', En='Checking quota…'}"/>
                         <TextBlock x:Name="Source" Style="{StaticResource Detail}"/>
                         <TextBlock x:Name="Breakdown" Style="{StaticResource Detail}"/>
                         <TextBlock x:Name="Basis" Style="{StaticResource Detail}"/>
-                        <TextBlock Style="{StaticResource Detail}" Text="额度可跨设备共享。预测依据本机速度，模型和缓存会影响消耗。"/>
+                        <TextBlock Style="{StaticResource Detail}" Text="{local:Tr Zh='额度可跨设备共享。预测依据本机速度，模型和缓存会影响消耗。', En='Devices can share your quota. Forecasts use this PC’s activity. Model and cache usage affect the estimate.'}"/>
                         <TextBlock x:Name="ContextInfo" Style="{StaticResource Detail}"/>
                     </StackPanel>
                     <Grid Height="40">
-                        <TextBlock x:Name="Scope" Style="{StaticResource Caption}" FontSize="11" Text="本机全部会话 · 含缓存"/>
-                        <Button x:Name="More" Click="ToggleMore" HorizontalAlignment="Right" FontSize="12" Padding="6,0" Margin="0,0,-6,0">
+                        <TextBlock x:Name="Scope" Style="{StaticResource Caption}" FontSize="11" Text="{local:Tr Zh='本机全部会话 · 含缓存', En='Local sessions · Includes cache'}"/>
+                        <Button x:Name="More" Click="ToggleMore" HorizontalAlignment="Right" FontSize="12" Padding="6,0" Margin="0,0,-6,0"
+                                AutomationProperties.Name="{local:Tr Zh='统计说明', En='Details'}">
                             <StackPanel Orientation="Horizontal">
-                                <TextBlock x:Name="MoreLabel" VerticalAlignment="Center" Text="统计说明"/>
+                                <TextBlock x:Name="MoreLabel" VerticalAlignment="Center" Text="{local:Tr Zh='统计说明', En='Details'}"/>
                                 <Path Style="{StaticResource Glyph}" Margin="4,0,0,0" Data="M 4,6 L 8,10 L 12,6" RenderTransformOrigin="0.5,0.5">
                                     <Path.RenderTransform><RotateTransform x:Name="MoreAngle"/></Path.RenderTransform>
                                 </Path>

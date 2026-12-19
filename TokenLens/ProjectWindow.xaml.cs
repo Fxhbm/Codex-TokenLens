@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.IO;
 using System.Windows;
 using System.Windows.Automation;
@@ -7,6 +8,7 @@ using System.Windows.Media;
 using System.Windows.Media.Animation;
 using System.Windows.Media.Imaging;
 using static TokenLens.Dashboard;
+using static TokenLens.I18n;
 
 namespace TokenLens;
 
@@ -27,7 +29,7 @@ public partial class ProjectWindow : Window
     Report? current;
     readonly HashSet<string> expanded=new(StringComparer.OrdinalIgnoreCase);
     readonly Dictionary<string,ProjectRow> rows=new(StringComparer.OrdinalIgnoreCase);
-    readonly Line headers=new(), totals=new();
+    readonly Line headers=new(), totals=new(numbers:true);
     bool Animate=>IsVisible && SystemParameters.ClientAreaAnimation;
 
     internal ProjectWindow()
@@ -35,10 +37,14 @@ public partial class ProjectWindow : Window
         InitializeComponent();
         Columns.Children.Add(headers.Grid);
         TotalsRow.Children.Add(totals.Grid);
+        var fullNote=Footnote.Text;
+        Footnote.ToolTip=fullNote;
         PanelBody.SizeChanged+=(_,_)=>{
-            if(narrow==(PanelBody.ActualWidth<700))return;
-            narrow=!narrow;
-            CustomLabel.Text=narrow?"预测":"自定义时长";
+            bool compact=PanelBody.ActualWidth<(English?800:700);
+            if(narrow==compact)return;
+            narrow=compact;
+            CustomLabel.Text=narrow?T("预测","Next"):T("自定义时长","Forecast");
+            Footnote.Text=narrow?T("项目占本机总量，对话占所属项目用量。","Projects use local totals. Conversations use project totals."):fullNote;
             CustomLabel.Margin=new Thickness(narrow?12:20,0,0,0);
             RenderRows();
         };
@@ -75,7 +81,7 @@ public partial class ProjectWindow : Window
             b.Foreground=chosen?mint:secondary;
             b.FontWeight=chosen?FontWeights.SemiBold:FontWeights.Normal;
             b.IsTabStop=chosen;
-            AutomationProperties.SetItemStatus(b,chosen?"已选中":"");
+            AutomationProperties.SetItemStatus(b,chosen?T("已选中","Selected"):"");
             if(chosen)Move(highlight,TranslateTransform.XProperty,i*((FrameworkElement)b.Parent).Width/buttons.Length,Animate?190:0);
         }
     }
@@ -94,9 +100,10 @@ public partial class ProjectWindow : Window
     {
         SelectSegment(RangeHighlight,range,TodayTab,PeriodTab,TenTab,HourTab);
         SelectSegment(BasisHighlight,basis,RateTen,RateHour);
-        SortLabel.Text=speedOrder?"按预计增量":"按实际用量";
-        Sort.ToolTip=speedOrder?"点击改为按所选时段实际用量排序":"点击按未来消耗量从高到低排列";
-        AutomationProperties.SetName(Sort,SortLabel.Text+"降序排列");
+        SortLabel.Text=speedOrder?T("按预计增量","By forecast"):T("按实际用量","By usage");
+        Sort.ToolTip=speedOrder?T("点击改为按所选时段实际用量排序","Sort by actual usage, highest first")
+            :T("点击按未来消耗量从高到低排列","Sort by projected usage, highest first");
+        AutomationProperties.SetName(Sort,SortLabel.Text+T("降序排列",", highest first"));
     }
     void SelectRange(object sender,RoutedEventArgs e)
     {
@@ -118,10 +125,10 @@ public partial class ProjectWindow : Window
         if(!IsInitialized||TimeError==null)return;
         if(int.TryParse(Minutes.Text,out var n)&&n>=1&&n<=1440)
         { custom=n;TimeError.Text="";RenderRows(); }
-        else TimeError.Text="可填 1–1440";
+        else TimeError.Text=narrow?"1–1440":T("可填 1–1440","1–1440");
     }
     void SelectTime(object sender,KeyboardFocusChangedEventArgs e)=>Minutes.SelectAll();
-    void RestoreTime(object sender,KeyboardFocusChangedEventArgs e)=>Minutes.Text=custom.ToString();
+    void RestoreTime(object sender,KeyboardFocusChangedEventArgs e)=>Minutes.Text=custom.ToString(CultureInfo.InvariantCulture);
     void CloseKey(object sender,KeyEventArgs e)
     {
         if(e.Key==Key.Escape)Close();
@@ -146,7 +153,15 @@ public partial class ProjectWindow : Window
         if(!expanded.Remove(key))expanded.Add(key);
         RenderRows(key);
     }
-    static string Share(double n)=>n==0?"0%":n<.1?"<0.1%":$"{n:0.0}%";
+    static string Percent(double n,int places)=>n.ToString("F"+places,CultureInfo.InvariantCulture)+"%";
+    static string Share(double n)=>n==0?"0%":n<.1?"<0.1%":Percent(n,1);
+    static string Clock(DateTimeOffset t,string format="HH:mm:ss")=>t.ToString(format,CultureInfo.InvariantCulture);
+    static string Conversations(int n)=>T($"{n} 个对话",n==1?"1 conversation":$"{n} conversations");
+    static string Rate(double n)=>n.ToString("N1",CultureInfo.InvariantCulture);
+    static string Recent(ProjectUsage item)=>T($"近 10 分钟 {N(item.Ten)}   近 1 小时 {N(item.Hour)}",
+        $"Last 10 min {N(item.Ten)}   Last hour {N(item.Hour)}");
+    static string Forecast(int minutes,long n)=>T($"再运行 {minutes} 分钟预计新增 {N(n)} Token",
+        $"Next {minutes} min · {N(n)} additional tokens");
     static string Qty(long n)=>n==0?"0":Short(n);
 
     // Each grid owns its text and share bar for the lifetime of the row.
@@ -157,7 +172,7 @@ public partial class ProjectWindow : Window
         public readonly Grid Grid=new();
         readonly TextBlock[] cells=new TextBlock[ratios.Length];
         readonly ScaleTransform fill=new(0,1);
-        public Line(bool withShare=false)
+        public Line(bool withShare=false,bool numbers=false)
         {
             for(int i=0;i<ratios.Length;i++)
             {
@@ -168,8 +183,14 @@ public partial class ProjectWindow : Window
                     Margin=new Thickness(i==0?12:0,0,8,0),
                     TextTrimming=TextTrimming.CharacterEllipsis
                 };
-                Grid.SetColumn(cell,i);
-                Grid.Children.Add(cell);
+                // Keep counts legible when large totals or forecasts exceed a narrow column.
+                bool numeric=(i==1 || i>=3) && (withShare || numbers);
+                if(numeric)cell.TextTrimming=TextTrimming.None;
+                FrameworkElement content=numeric
+                    ? new Viewbox{Child=cell,StretchDirection=StretchDirection.DownOnly,HorizontalAlignment=HorizontalAlignment.Right}
+                    : cell;
+                Grid.SetColumn(content,i);
+                Grid.Children.Add(content);
             }
             if(!withShare)return;
             cells[2].Margin=new Thickness(0,0,8,4);
@@ -286,13 +307,17 @@ public partial class ProjectWindow : Window
         long count=item.Amount(range), activity=item.Amount(basis==10?1:2);
         double pct=100d*count/denominator;
         line.Set(1,N(count),chat?secondary:white,hint,!chat,id:(chat?"ChatUsage":"Usage")+key);
-        line.Set(2,Share(pct),white,$"{N(count)} ÷ {N(denominator)} = {pct:0.0000}%\n按{(chat?"所属项目":"本机")}的同期用量计算",id:(chat?"ChatShare":"Share")+key);
+        var basisNote=chat?T("按所属项目的同期用量计算","Share of this project in the selected time range")
+            :T("按本机的同期用量计算","Share of local usage in the selected time range");
+        line.Set(2,Share(pct),white,$"{N(count)} ÷ {N(denominator)} = {Percent(pct,4)}\n{basisNote}",id:(chat?"ChatShare":"Share")+key);
         line.ShareBar(pct);
-        line.Set(3,Qty((long)Math.Round(activity/(double)basis)),activity>0?secondary:dim,$"近 {basis} 分钟平均每分钟 {activity/(double)basis:N1} Token",id:(chat?"ChatRate":"PerMin")+key);
+        string rate=Rate(activity/(double)basis);
+        line.Set(3,Qty((long)Math.Round(activity/(double)basis)),activity>0?secondary:dim,
+            T($"近 {basis} 分钟平均每分钟 {rate} Token",$"{rate} tokens per minute over the last {basis} min"),id:(chat?"ChatRate":"PerMin")+key);
         for(int j=0;j<durations.Length;j++)
         {
             long n=item.Forecast(durations[j],basis);
-            line.Set(4+j,Qty(n),n==0?dim:j==3?mint:secondary,$"{item.Name}\n再运行 {durations[j]} 分钟预计新增 {N(n)} Token",
+            line.Set(4+j,Qty(n),n==0?dim:j==3?mint:secondary,$"{item.Name}\n{Forecast(durations[j],n)}",
                 id:(chat?"ChatForecast":"Predict")+key+"_"+j);
         }
     }
@@ -300,11 +325,14 @@ public partial class ProjectWindow : Window
     {
         long count=project.Amount(range);
         var heading=group.Heading;
-        var label=heading.Set(0,$"{chats.Length} 个对话",muted,"含各对话发起的子代理及后台任务",small:true,id:$"ChatHeader{rank}");
-        label.Margin=new Thickness(28,0,0,0);
-        heading.Set(1,"实际 Token",muted,project.Name,small:true);
-        heading.Set(2,"项目内",muted,$"对话用量 ÷ {project.Name} 的同期用量",small:true);
-        var info=heading.Set(3,$"按近 {basis} 分钟均速预测新增 Token",muted,"对话行已计入项目，不重复计入合计",small:true);
+        var label=heading.Set(0,narrow&&English&&chats.Length>=10?"Conversations":Conversations(chats.Length),muted,
+            T("含各对话发起的子代理及后台任务",$"{Conversations(chats.Length)} including their subagents and background tasks."),small:true,id:$"ChatHeader{rank}");
+        label.Margin=new Thickness(narrow?12:28,0,0,0);
+        heading.Set(1,T("实际 Token","Tokens"),muted,project.Name,small:true);
+        heading.Set(2,T("项目内",narrow?"Share":"Project %"),muted,
+            T($"对话用量 ÷ {project.Name} 的同期用量",$"Conversation usage ÷ total usage for {project.Name}"),small:true);
+        var info=heading.Set(3,T($"按近 {basis} 分钟均速预测新增 Token",$"Additional tokens at the {basis} min average rate"),
+            muted,T("对话行已计入项目，不重复计入合计","Conversations are already included in the project total."),small:true);
         Grid.SetColumnSpan(info,5);
         group.ResizeChats(chats.Length);
         for(int i=0;i<chats.Length;i++)
@@ -312,9 +340,13 @@ public partial class ProjectWindow : Window
             var chat=chats[i];
             var row=group.Chats[i];
             var used=chat.Amount(range);
-            string tip=$"{chat.Name}\n{N(used)} Token · 占项目 {100d*used/count:0.00}% · 占本机 {100d*used/total:0.00}%\n今天 {N(chat.Today)}  ·  本周期 {N(chat.Period)}\n近 10 分钟 {N(chat.Ten)}  ·  近 1 小时 {N(chat.Hour)}";
+            var projectShare=Percent(100d*used/count,2);
+            var localShare=Percent(100d*used/total,2);
+            string tip=$"{chat.Name}\n"+T($"{N(used)} Token · 占项目 {projectShare} · 占本机 {localShare}\n今天 {N(chat.Today)}  ·  本周期 {N(chat.Period)}",
+                $"{N(used)} tokens · {projectShare} of project · {localShare} of local usage\nToday {N(chat.Today)}  ·  This week {N(chat.Period)}")
+                +"\n"+Recent(chat);
             var name=row.Set(0,chat.Name,secondary,tip,small:true,id:$"ChatName{rank}_{i}");
-            name.Margin=new Thickness(44,0,8,0);
+            name.Margin=new Thickness(narrow?24:44,0,8,0);
             name.TextWrapping=TextWrapping.Wrap;
             name.MaxHeight=36;
             WriteNumbers(row,chat,durations,count,tip,rank,i);
@@ -347,21 +379,28 @@ public partial class ProjectWindow : Window
         if(current is not Report r)return;
         var list=Sorted(r.Projects);
         long total=list.Sum(p=>p.Amount(range));
-        TotalLabel.Text=$"{list.Length} 个项目   ·   {N(total)} Token";
-        Updated.Text=r.Now.ToString("HH:mm:ss")+" 更新";
+        string projectCount=T($"{list.Length} 个项目",list.Length==1?"1 project":$"{list.Length} projects");
+        TotalLabel.Text=$"{projectCount}   ·   {N(total)} "+T("Token","tokens");
+        Updated.Text=T($"{Clock(r.Now)} 更新",$"Updated {Clock(r.Now)}");
         var reset=DateTimeOffset.FromUnixTimeMilliseconds(r.Reset).ToLocalTime().AddDays(-7);
         bool split=r.Used!=null && r.Reset>0 && reset.Date==r.Now.Date;
+        var resetTime=Clock(reset,"HH:mm");
         RangeNote.Text=range switch{
-            0=>split?$"今天 00:00 至今 · 含 {reset:HH:mm} 重置前的用量":"今天 00:00 至今 · 本机时间",
-            3=>r.Used!=null&&r.Reset>0?$"本次周额度周期 · {reset:MM/dd HH:mm} 起":"等待周额度记录",
-            _=>$"{r.Now.AddMinutes(range==1?-10:-60):HH:mm:ss} – {r.Now:HH:mm:ss} · 滚动统计"};
-        string actual=range switch{1=>"近 10 分钟",2=>"近 1 小时",3=>"本周期",_=>"今日用量"};
+            0 when split=>T(narrow?$"含 {resetTime} 重置前的用量":$"今天 00:00 至今 · 含 {resetTime} 重置前的用量",
+                narrow?$"Includes usage before {resetTime} reset":$"Since midnight · Includes usage before the {resetTime} reset"),
+            0=>T("今天 00:00 至今 · 本机时间","Since midnight · Local time"),
+            3 when r.Used!=null&&r.Reset>0=>T($"本次周额度周期 · {Clock(reset,"MM/dd HH:mm")} 起",$"Since {Clock(reset,"MMM d, HH:mm")} · Local time"),
+            3=>T("等待周额度记录","Waiting for weekly usage"),
+            _=>$"{Clock(r.Now.AddMinutes(range==1?-10:-60))} – {Clock(r.Now)} · "+T("滚动统计","Rolling")};
+        string actual=range switch{1=>T("近 10 分钟","Last 10 min"),2=>T("近 1 小时","Last hour"),3=>T("本周期","This week"),_=>T("今日用量","Today")};
         int[] durations=[10,30,60,custom];
-        headers.Set(0,narrow?"项目与对话":"项目  /  点击展开对话",muted,"子代理的用量已合并到主对话",small:true);
-        headers.Set(1,actual,muted,"对应时段的实际 Token 消耗",small:true);
-        headers.Set(2,"占比",muted,"项目用量 ÷ 同一时段本机总用量",small:true);
-        headers.Set(3,"每分钟",muted,$"近 {basis} 分钟的平均消耗",small:true);
-        for(int j=0;j<4;j++)headers.Set(4+j,$"+{durations[j]} 分钟",j==3?mint:muted,$"再持续 {durations[j]} 分钟所需的 Token",small:true);
+        headers.Set(0,narrow?T("项目与对话","Projects"):T("项目  /  点击展开对话","Project  /  Show conversations"),
+            muted,T("子代理的用量已合并到主对话","Subagent usage is included in each parent conversation."),small:true);
+        headers.Set(1,actual,muted,T("对应时段的实际 Token 消耗","Tokens used in this time range"),small:true);
+        headers.Set(2,T("占比","Share"),muted,T("项目用量 ÷ 同一时段本机总用量","Project usage ÷ total local usage in this time range"),small:true);
+        headers.Set(3,T("每分钟","Per min"),muted,T($"近 {basis} 分钟的平均消耗",$"Average tokens per minute over the last {basis} min"),small:true);
+        for(int j=0;j<4;j++)headers.Set(4+j,$"+{durations[j]} "+T("分钟","min"),j==3?mint:muted,
+            T($"再持续 {durations[j]} 分钟所需的 Token",$"Projected additional tokens in the next {durations[j]} min"),small:true);
         Placeholder.Visibility=list.Length==0?Visibility.Visible:Visibility.Collapsed;
         var desired=new List<UIElement>();
         var keys=new HashSet<string>(StringComparer.OrdinalIgnoreCase);
@@ -378,15 +417,23 @@ public partial class ProjectWindow : Window
             bool open=expanded.Contains(key);
             var all=r.Conversations[p.Name];
             int chatCount=all.Count(c=>c.Amount(range)>0);
-            string hint=p.Name+$"\n今天 {N(p.Today)} Token";
-            hint+=split?$"\n重置前 {N(Math.Max(0,p.Today-p.Period))}   重置后 {N(p.Period)}":$"\n本周期 {N(p.Period)}";
-            hint+=$"\n近 10 分钟 {N(p.Ten)}   近 1 小时 {N(p.Hour)}";
-            string action=open?"收起":"展开";
-            var pos=row.Main.Set(0,narrow?p.Name:$"{i+1:00}   {p.Name}",open?mint:white,hint+$"\n{chatCount} 个对话，点击"+action,open,id:"Project"+i);
+            string hint=p.Name+"\n"+T($"今天 {N(p.Today)} Token",$"Today {N(p.Today)} tokens");
+            string before=N(Math.Max(0,p.Today-p.Period));
+            hint+="\n"+(split?T($"重置前 {before}   重置后 {N(p.Period)}",$"Before reset {before}   After reset {N(p.Period)}")
+                :T($"本周期 {N(p.Period)}",$"This week {N(p.Period)}"));
+            hint+="\n"+Recent(p);
+            string action=open?T("收起","Collapse"):T("展开","Expand");
+            string countNote=Conversations(chatCount);
+            var pos=row.Main.Set(0,narrow?p.Name:$"{i+1:00}   {p.Name}",open?mint:white,
+                hint+"\n"+T($"{countNote}，点击{action}",$"{countNote} · {action}"),open,id:"Project"+i);
             pos.Margin=new Thickness(28,0,8,0);
+            pos.TextWrapping=narrow?TextWrapping.Wrap:TextWrapping.NoWrap;
+            pos.LineHeight=16;
+            pos.LineStackingStrategy=LineStackingStrategy.BlockLineHeight;
+            pos.MaxHeight=36;
             WriteNumbers(row.Main,p,durations,total,hint,i);
             AutomationProperties.SetAutomationId(row.Toggle,"ToggleProject"+i);
-            AutomationProperties.SetName(row.Toggle,$"{action} {p.Name} · {chatCount} 个对话");
+            AutomationProperties.SetName(row.Toggle,$"{action} {p.Name} · {countNote}");
             desired.Add(row.Toggle);
             if(open)ConversationRows(row,p,Sorted(all),i,durations,total);
             UpdateExpansion(row,open,change==key);
@@ -400,15 +447,15 @@ public partial class ProjectWindow : Window
         SyncTable(desired);
         if(!Animate && change!=null && expanded.Contains(change) && rows.TryGetValue(change,out var revealed))
             Reveal(revealed);
-        totals.Set(0,"合计",white,"仅汇总当前列表",true);
-        totals.Set(1,N(total),white,"所选范围总计",true,id:"SumActual");
-        totals.Set(2,total>0?"100%":"—",white,"各行占比独立四舍五入",true);
+        totals.Set(0,T("合计","Total"),white,T("仅汇总当前列表","Only the projects shown are counted."),true);
+        totals.Set(1,N(total),white,T("所选范围总计","Total for this time range"),true,id:"SumActual");
+        totals.Set(2,total>0?"100%":"—",white,T("各行占比独立四舍五入","Shares are rounded individually."),true);
         long speed=list.Sum(p=>p.Amount(basis==10?1:2));
-        totals.Set(3,Qty((long)Math.Round(speed/(double)basis)),white,$"{speed/(double)basis:N1} Token / 分钟",true);
+        totals.Set(3,Qty((long)Math.Round(speed/(double)basis)),white,Rate(speed/(double)basis)+T(" Token / 分钟"," tokens per minute"),true);
         for(int j=0;j<4;j++)
         {
             long n=list.Sum(p=>p.Forecast(durations[j],basis));
-            totals.Set(4+j,Qty(n),j==3?mint:white,$"再运行 {durations[j]} 分钟合计预计新增 {N(n)} Token",true,id:"SumPredict"+j);
+            totals.Set(4+j,Qty(n),j==3?mint:white,Forecast(durations[j],n),true,id:"SumPredict"+j);
         }
     }
     internal void Capture(string file)

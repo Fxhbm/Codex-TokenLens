@@ -148,7 +148,8 @@ internal sealed class HistoryPlot : FrameworkElement
     {
         if (selected < 0) { Inspection?.Invoke(null); return; }
         var t = instant.AddMinutes(-60 + selected * 2);
-        Inspection?.Invoke($"{t:HH:mm} – {t.AddMinutes(2):HH:mm}    {Dashboard.N(readings[selected])} Token");
+        long count = readings[selected];
+        Inspection?.Invoke($"{t:HH:mm} – {t.AddMinutes(2):HH:mm}    {Dashboard.N(count)} {Dashboard.TokenUnit(count)}");
     }
 
     protected override void OnMouseMove(MouseEventArgs e)
