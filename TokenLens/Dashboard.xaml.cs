@@ -29,6 +29,8 @@ public partial class Dashboard : Window
     {
         InitializeComponent();
         running=run;
+        Loaded+=(_,_)=>UpdatePin(false);
+        UpdatePin(false);
         watch=Watch.Load(Program.Folder);
         ClockTick();
         Graph.Inspection+=label=>
@@ -60,16 +62,31 @@ public partial class Dashboard : Window
         Coupon.Text=watch.Count==0?"无可用重置券":watch.Count>0?$"重置券   {watch.Count} 张":"重置券 · 待核对";
         CouponExpiry.Text=watch.Count>0 && watch.Expires>now?$"{Local(watch.Expires.Value):MM/dd  HH:mm} 到期":"";
         Coupon.ToolTip=CouponExpiry.ToolTip=watch.Expires>now?$"本机时间 {Local(watch.Expires.Value):yyyy/MM/dd HH:mm:ss} 截止兑换。点击试算收益。":"仅查阅，不自动使用。";
-        bool wasCounting=CountdownBand.Visibility==Visibility.Visible;
-        CountdownBand.Visibility=watch.IsScheduled()?Visibility.Visible:Visibility.Collapsed;
-        if(wasCounting!=watch.IsScheduled() && IsLoaded)ClampVertical();
-        if(watch.IsScheduled())
-        {
-            CountdownLabel.Text=now<watch.Target?$"Tibo 预计  {Local(watch.Target):MM/dd HH:mm}":"等待实际重置 · 已过";
-            CountdownTime.Text=watch.Countdown(now).Value;
-        }
+        UpdateCountdown(now);
         quotaWindow?.Update(previous,now);
         if(running&&IsLoaded&&!stopped && !polling&&now>=nextPoll)_=Poll();
+    }
+    void UpdateCountdown(long now)
+    {
+        bool scheduled=watch.IsScheduled();
+        bool resized=(CountdownBand.Visibility==Visibility.Visible)!=scheduled;
+        if(scheduled)
+        {
+            bool overdue=now>=watch.Target;
+            var target=Local(watch.Target);
+            var time=watch.Countdown(now).Value;
+            CountdownLabel.Text=overdue?"Tibo 重置已超时":"Tibo 重置倒计时";
+            CountdownTarget.Text=(overdue?"原定 ":"预计 ")+target.ToString("MM/dd  HH:mm");
+            CountdownTime.Text=time;
+            CountdownTime.Foreground=overdue?Amber:(Brush)Resources["Mint"];
+            CountdownBand.Background=overdue?LateSurface:Highlight;
+            CountdownTarget.ToolTip=$"本机时间  {target:yyyy/MM/dd HH:mm zzz}";
+            System.Windows.Automation.AutomationProperties.SetName(CountdownBand,
+                $"{CountdownLabel.Text} {CountdownTarget.Text} {time}，点击修改");
+        }
+        if(!resized)return;
+        CountdownBand.Visibility=scheduled?Visibility.Visible:Visibility.Collapsed;
+        if(IsLoaded)ClampVertical();
     }
     async Task Poll()
     {
@@ -140,9 +157,15 @@ public partial class Dashboard : Window
 
     void ShowPanel(Window panel)
     {
+        // Show can synchronously render the first frame. Hide the root before
+        // creating the HWND and only start the transition once layout is ready.
+        if(Motion.Enabled && panel.Content is FrameworkElement body)
+        {
+            body.Opacity=0;
+            double offset=panel.Left<Left?10:-10;
+            panel.Loaded+=(_,_)=>Motion.Reveal(body,offset,0);
+        }
         panel.Show();
-        if(panel.Content is FrameworkElement body)
-            Motion.Reveal(body,panel.Left<Left?10:-10,0);
     }
 
     void ShowLinks()
@@ -157,6 +180,7 @@ public partial class Dashboard : Window
     }
     static readonly Brush Surface=new SolidColorBrush(Color.FromRgb(32,32,35));
     static readonly Brush Highlight=new SolidColorBrush(Color.FromRgb(28,51,48));
+    static readonly Brush LateSurface=new SolidColorBrush(Color.FromRgb(53,42,31));
 
     ProjectWindow? projectWindow;
     ResetWindow? quotaWindow;
@@ -164,7 +188,7 @@ public partial class Dashboard : Window
     {
         if(quotaWindow!=null){quotaWindow.Close();return;}
         projectWindow?.Close();
-        quotaWindow=new ResetWindow(watch,()=>{lastTick=-1;ClockTick();ClampVertical();}){Owner=this,Topmost=Topmost};
+        quotaWindow=new ResetWindow(watch,()=>{lastTick=-1;ClockTick();}){Owner=this,Topmost=Topmost};
         quotaWindow.Closed+=(_,_)=>{quotaWindow=null;ShowLinks();};
         quotaWindow.Update(previous,DateTimeOffset.UtcNow.ToUnixTimeMilliseconds());
         quotaWindow.Locate(this);
@@ -177,11 +201,10 @@ public partial class Dashboard : Window
         quotaWindow?.Close();
         projectWindow=new ProjectWindow{Owner=this,Topmost=Topmost};
         projectWindow.Closed+=(_,_)=>{projectWindow=null;ShowLinks();UpdateLeader(previous);};
-        if(previous!=null)projectWindow.Display(previous);
+        UpdateLeader(previous);
         projectWindow.Locate(this);
         ShowPanel(projectWindow);
         ShowLinks();
-        UpdateLeader(previous);
     }
     void UpdateLeader(Report? r)
     {
@@ -291,9 +314,17 @@ public partial class Dashboard : Window
         Topmost=!Topmost;
         if(projectWindow!=null)projectWindow.Topmost=Topmost;
         if(quotaWindow!=null)quotaWindow.Topmost=Topmost;
-        Motion.To(PinAngle,RotateTransform.AngleProperty,PinAngle.Angle,Topmost?0:-45,180);
+        UpdatePin(true);
+    }
+    void UpdatePin(bool animate)
+    {
+        double angle=Topmost?0:45;
+        if(animate)Motion.To(PinAngle,RotateTransform.AngleProperty,PinAngle.Angle,angle,160);
+        else PinAngle.Angle=angle;
         Pin.Foreground=(Brush)Resources[Topmost?"Mint":"Quiet"];
-        Pin.ToolTip=Topmost?"取消置顶":"保持置顶";
+        PinIcon.Fill=Topmost?Pin.Foreground:Brushes.Transparent;
+        Pin.ToolTip=Topmost?"已置顶 · 点击取消":"未置顶 · 点击置顶";
+        System.Windows.Automation.AutomationProperties.SetName(Pin,(string)Pin.ToolTip);
     }
     void ToggleCompact(object sender,RoutedEventArgs e)=>SwitchMode();
     internal void SwitchMode()
@@ -301,24 +332,21 @@ public partial class Dashboard : Window
         compact=!compact;
         Shrink.ToolTip=compact?"展开全部数据":"切换精简模式";
         CompactIcon.Data=Geometry.Parse(compact?"M 2,6 L 2,2 L 6,2 M 10,14 L 14,14 L 14,10 M 2,2 L 6,6 M 10,10 L 14,14":"M 2,6 L 6,6 L 6,2 M 10,14 L 10,10 L 14,10 M 6,6 L 1.5,1.5 M 10,10 L 14.5,14.5");
+        if(!compact && IsVisible)Motion.Reveal(ExpandedBody);
         ExpandedBody.Visibility=compact?Visibility.Collapsed:Visibility.Visible;
         CompactUsage.Visibility=PaddingBottom.Visibility=compact?Visibility.Visible:Visibility.Collapsed;
         Viewport.ScrollToTop();
-        if(!compact && IsVisible)Motion.Reveal(ExpandedBody);
         ClampVertical();
     }
     internal void ToggleMore(object sender,RoutedEventArgs e)
     {
         bool show=Details.Visibility!=Visibility.Visible;
+        if(show && IsVisible)Motion.Reveal(Details);
         Details.Visibility=show?Visibility.Visible:Visibility.Collapsed;
         MoreLabel.Text=show?"收起说明":"统计说明";
         Motion.To(MoreAngle,RotateTransform.AngleProperty,MoreAngle.Angle,show?180:0,175);
         ClampVertical();
-        if(show)
-        {
-            if(IsVisible)Motion.Reveal(Details);
-            Viewport.ScrollToEnd();
-        }
+        if(show)Viewport.ScrollToEnd();
     }
     void Minimize(object sender,RoutedEventArgs e)=>WindowState=WindowState.Minimized;
     void Exit(object sender,RoutedEventArgs e)=>Close();

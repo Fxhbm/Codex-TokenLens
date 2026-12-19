@@ -28,12 +28,31 @@ internal static class Motion
 
     internal static void Reveal(FrameworkElement element, double x = 0, double y = 4)
     {
-        if (!Enabled) return;
+        element.BeginAnimation(UIElement.OpacityProperty, null);
+        if (!Enabled)
+        {
+            element.Opacity = 1;
+            element.RenderTransform = Transform.Identity;
+            return;
+        }
+        // Keep the base value at zero until the first animation tick. Setting
+        // it to one before BeginAnimation can expose a single opaque frame.
+        element.Opacity = 0;
         var shift = new TranslateTransform();
         element.RenderTransform = shift;
         To(shift, TranslateTransform.XProperty, x, 0, 185);
         To(shift, TranslateTransform.YProperty, y, 0, 185);
-        To(element, UIElement.OpacityProperty, 0, 1, 145);
+        var fade = new DoubleAnimation(0, 1, TimeSpan.FromMilliseconds(145))
+        {
+            EasingFunction = new CubicEase { EasingMode = EasingMode.EaseOut }
+        };
+        fade.Completed += (_, _) =>
+        {
+            if (element.RenderTransform != shift) return;
+            element.Opacity = 1;
+            element.BeginAnimation(UIElement.OpacityProperty, null);
+        };
+        element.BeginAnimation(UIElement.OpacityProperty, fade);
     }
 }
 
