@@ -17,7 +17,7 @@
     <Product>Codex-TokenLens</Product>
     <RepositoryUrl>https://github.com/Fxhbm/Codex-TokenLens</RepositoryUrl>
     <PackageLicenseExpression>MIT</PackageLicenseExpression>
-    <Version>1.1.1</Version>
+    <Version>1.1.2</Version>
     <DefineConstants Condition="'$(TokenLensLanguage)' == 'en'">$(DefineConstants);ENGLISH</DefineConstants>
     <NuGetAudit>false</NuGetAudit>
   </PropertyGroup>

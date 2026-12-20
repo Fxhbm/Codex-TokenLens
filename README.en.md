@@ -6,7 +6,7 @@
 
 TokenLens is a floating Windows monitor for Codex. Expand projects to see individual conversations, compare usage rates, and set a countdown for an expected reset.
 
-**[Download in English · Windows x64](https://github.com/Fxhbm/Codex-TokenLens/releases/download/v1.1.1/Codex-TokenLens-v1.1.1-en-US-win-x64.zip)**　·　[下载中文版](https://github.com/Fxhbm/Codex-TokenLens/releases/download/v1.1.1/Codex-TokenLens-v1.1.1-zh-CN-win-x64.zip)　·　[All releases](https://github.com/Fxhbm/Codex-TokenLens/releases)
+**[Download in English · Windows x64](https://github.com/Fxhbm/Codex-TokenLens/releases/download/v1.1.2/Codex-TokenLens-v1.1.2-en-US-win-x64.zip)**　·　[下载中文版](https://github.com/Fxhbm/Codex-TokenLens/releases/download/v1.1.2/Codex-TokenLens-v1.1.2-zh-CN-win-x64.zip)　·　[All releases](https://github.com/Fxhbm/Codex-TokenLens/releases)
 
 <p align="center">
   <a href="docs/en/dashboard.png"><img src="docs/en/dashboard.png" width="35%" alt="Tibo countdown, weekly quota, recent token usage and time left"></a>

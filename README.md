@@ -6,7 +6,7 @@
 
 TokenLens 是 Windows 上的 Codex 用量浮窗。点开项目能看到每个对话的消耗，还能估算周额度用到几点，设置重置倒计时。
 
-**[下载中文版 · Windows x64](https://github.com/Fxhbm/Codex-TokenLens/releases/download/v1.1.1/Codex-TokenLens-v1.1.1-zh-CN-win-x64.zip)**　·　[Download in English](https://github.com/Fxhbm/Codex-TokenLens/releases/download/v1.1.1/Codex-TokenLens-v1.1.1-en-US-win-x64.zip)　·　[全部版本](https://github.com/Fxhbm/Codex-TokenLens/releases)
+**[下载中文版 · Windows x64](https://github.com/Fxhbm/Codex-TokenLens/releases/download/v1.1.2/Codex-TokenLens-v1.1.2-zh-CN-win-x64.zip)**　·　[Download in English](https://github.com/Fxhbm/Codex-TokenLens/releases/download/v1.1.2/Codex-TokenLens-v1.1.2-en-US-win-x64.zip)　·　[全部版本](https://github.com/Fxhbm/Codex-TokenLens/releases)
 
 <p align="center">
   <a href="docs/dashboard.png"><img src="docs/dashboard.png" width="35%" alt="大号 Tibo 倒计时、周额度、用量走势和耗尽预测"></a>
