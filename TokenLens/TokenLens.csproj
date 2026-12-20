@@ -1,6 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
     <OutputType>WinExe</OutputType>
+    <ApplicationIcon>Assets\TokenLens.ico</ApplicationIcon>
     <TargetFramework>net8.0-windows</TargetFramework>
     <RuntimeIdentifier>win-x64</RuntimeIdentifier>
     <PlatformTarget>x64</PlatformTarget>
@@ -20,4 +21,7 @@
     <DefineConstants Condition="'$(TokenLensLanguage)' == 'en'">$(DefineConstants);ENGLISH</DefineConstants>
     <NuGetAudit>false</NuGetAudit>
   </PropertyGroup>
+  <ItemGroup>
+    <Resource Include="Assets\TokenLens.ico" />
+  </ItemGroup>
 </Project>

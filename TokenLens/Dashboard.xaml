@@ -3,6 +3,7 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:local="clr-namespace:TokenLens"
     Width="356" SizeToContent="Height" WindowStyle="None" ResizeMode="NoResize"
+    Icon="Assets/TokenLens.ico"
     Background="Transparent" AllowsTransparency="True" Topmost="True" ShowActivated="False"
     Title="{local:Tr Zh='Codex · Token 用量', En='Codex · Token usage'}" FontFamily="Segoe UI, Microsoft YaHei UI" FontSize="13"
     Foreground="#F4F4F5" UseLayoutRounding="True" TextOptions.TextFormattingMode="Display"
