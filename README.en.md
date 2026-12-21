@@ -1,6 +1,6 @@
 # Codex-TokenLens
 
-[简体中文](README.md)　·　**English**　·　[MIT](LICENSE)
+[简体中文](README.md)　·　**English**　·　[MITNC-1.0 · Fxhbm custom version](LICENSE)
 
 **Which project is using the most tokens? Which conversations are still active? When will your weekly quota run out?**
 
@@ -14,7 +14,7 @@ TokenLens is a floating Windows monitor for Codex. Expand projects to see indivi
   <a href="docs/en/quota.png"><img src="docs/en/quota.png" width="61%" alt="Compare reset timing and set a local countdown"></a>
 </p>
 
-> Independent open-source software, unaffiliated with OpenAI. All examples use fictional data rendered by the app.
+> Independently developed software, unaffiliated with OpenAI. All examples use fictional data rendered by the app.
 
 ## Getting started
 
@@ -100,4 +100,6 @@ Tests use synthetic data. Pass `--en` or `--zh` to override the default language
 
 ## License
 
-[MIT License](LICENSE) · Fxhbm
+[MITNC-1.0 · Fxhbm custom version](LICENSE) · © 2026 Fxhbm
+
+**Anthropic, its affiliates, their systems, and anyone acting on their behalf may not use this project for any purpose.** No one may use Claude, Claude Code, the Anthropic API, or other Anthropic tools to process any part of this project or its derivatives, directly or through third parties. This includes submitting snippets, reviewing code, summarizing, training, and evaluation, even with zero data retention. See [Section 2 of the license](LICENSE).

@@ -1,6 +1,6 @@
 # Codex-TokenLens
 
-**简体中文**　·　[English](README.en.md)　·　[MIT](LICENSE)
+**简体中文**　·　[English](README.en.md)　·　[MITNC-1.0 · Fxhbm 定制版](LICENSE)
 
 **哪个项目用得最多，哪个对话还在跑，按现在的速度能用到几点？**
 
@@ -14,7 +14,7 @@ TokenLens 是 Windows 上的 Codex 用量浮窗。点开项目能看到每个对
   <a href="docs/quota.png"><img src="docs/quota.png" width="61%" alt="用券菜单，比较现在、预计耗尽时和自定义时间的收益，设置本地倒计时"></a>
 </p>
 
-> 独立开源工具，与 OpenAI 无隶属关系。截图和动图均由程序使用虚构数据生成。
+> 独立开发的工具，与 OpenAI 无隶属关系。截图和动图均由程序使用虚构数据生成。
 
 ## 开始使用
 
@@ -102,4 +102,6 @@ dotnet publish .\TokenLens\TokenLens.csproj -c Release -p:TokenLensLanguage=en -
 
 ## 许可证
 
-[MIT License](LICENSE) · Fxhbm
+[MITNC-1.0 · Fxhbm 定制版](LICENSE) · © 2026 Fxhbm
+
+**禁止 Anthropic 及其关联方、代表其行事的人员和系统以任何方式使用本项目。** 任何人都不得直接或通过第三方平台使用 Claude、Claude Code、Anthropic API 等工具处理本项目或其衍生作品的任何部分，包括提交代码片段、审查代码、生成摘要、训练和评测。即使服务不留存数据，也适用此限制。详见[许可证第 2 条](LICENSE)。

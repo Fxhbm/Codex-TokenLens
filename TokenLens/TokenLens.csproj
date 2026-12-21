@@ -16,12 +16,13 @@
     <Company>Fxhbm</Company>
     <Product>Codex-TokenLens</Product>
     <RepositoryUrl>https://github.com/Fxhbm/Codex-TokenLens</RepositoryUrl>
-    <PackageLicenseExpression>MIT</PackageLicenseExpression>
+    <PackageLicenseFile>LICENSE</PackageLicenseFile>
     <Version>1.1.2</Version>
     <DefineConstants Condition="'$(TokenLensLanguage)' == 'en'">$(DefineConstants);ENGLISH</DefineConstants>
     <NuGetAudit>false</NuGetAudit>
   </PropertyGroup>
   <ItemGroup>
+    <None Include="..\LICENSE" Link="LICENSE" Pack="true" PackagePath="" CopyToPublishDirectory="PreserveNewest" ExcludeFromSingleFile="true" />
     <Resource Include="Assets\TokenLens.ico" />
   </ItemGroup>
 </Project>
