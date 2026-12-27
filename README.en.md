@@ -1,6 +1,6 @@
 # Codex-TokenLens
 
-[简体中文](README.md)　·　**English**　·　[MITNC-1.0 · Fxhbm custom version](LICENSE)
+[简体中文](README.md)　·　**English**　·　[MITNC-1.1 · MIT + No Capture](LICENSE)
 
 **Which project is using the most tokens? Which conversations are still active? When will your weekly quota run out?**
 
@@ -100,6 +100,6 @@ Tests use synthetic data. Pass `--en` or `--zh` to override the default language
 
 ## License
 
-[MITNC-1.0 · Fxhbm custom version](LICENSE) · © 2026 Fxhbm
+[MITNC-1.1 · MIT + No Capture](LICENSE) · © 2026 Fxhbm
 
-**Anthropic, its affiliates, their systems, and anyone acting on their behalf may not use this project for any purpose.** No one may use Claude, Claude Code, the Anthropic API, or other Anthropic tools to process any part of this project or its derivatives, directly or through third parties. This includes submitting snippets, reviewing code, summarizing, training, and evaluation, even with zero data retention. See [Section 2 of the license](LICENSE).
+This project is licensed under the official MITNC-1.1 (MIT + No Capture), a source-available license, not an OSI-approved open-source license. Eligible users may use, modify, distribute, and sell the project under its terms. Section 2 defines excluded parties by conduct and reserves rights including text and data mining. Independent use of third-party AI services is subject to Section 2(d). See the [full license](LICENSE).
