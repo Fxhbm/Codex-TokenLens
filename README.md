@@ -1,6 +1,6 @@
 # Codex-TokenLens
 
-**简体中文**　·　[English](README.en.md)　·　[MITNC-1.0 · Fxhbm 定制版](LICENSE)
+**简体中文**　·　[English](README.en.md)　·　[MITNC-1.1 · MIT + No Capture](LICENSE)
 
 **哪个项目用得最多，哪个对话还在跑，按现在的速度能用到几点？**
 
@@ -102,6 +102,6 @@ dotnet publish .\TokenLens\TokenLens.csproj -c Release -p:TokenLensLanguage=en -
 
 ## 许可证
 
-[MITNC-1.0 · Fxhbm 定制版](LICENSE) · © 2026 Fxhbm
+[MITNC-1.1 · MIT + No Capture](LICENSE) · © 2026 Fxhbm
 
-**禁止 Anthropic 及其关联方、代表其行事的人员和系统以任何方式使用本项目。** 任何人都不得直接或通过第三方平台使用 Claude、Claude Code、Anthropic API 等工具处理本项目或其衍生作品的任何部分，包括提交代码片段、审查代码、生成摘要、训练和评测。即使服务不留存数据，也适用此限制。详见[许可证第 2 条](LICENSE)。
+本项目采用官方 MITNC-1.1（MIT + No Capture）源代码可用许可证，而非 OSI 认可的开源许可证。合规使用者可按许可证使用、修改、分发和销售本项目；第 2 条根据 AI 厂商的行为界定排除对象，并对文本与数据挖掘等用途保留权利。独立用户使用第三方 AI 服务须遵守第 2(d) 条的限定条件。详见[完整许可证](LICENSE)。
